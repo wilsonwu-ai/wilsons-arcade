@@ -126,3 +126,6 @@ kbd{font:inherit;font-size:.89em;padding:.13em .47em .22em;background:white;colo
  .football .art{height:70%}
  .football .modes{top:42%}
 }
+#home button[aria-busy=true]{cursor:progress;opacity:.8}
+#home button[aria-busy=true]:after{content:'';display:block;margin-left:auto;width:.68em;height:.68em;border:3px solid currentColor;border-left-color:transparent;border-radius:50%;animation:spin .64s linear infinite}
+@keyframes spin{to{rotate:1turn}}

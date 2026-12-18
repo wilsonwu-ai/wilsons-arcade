@@ -7,6 +7,33 @@
   <link rel="icon" href="./assets/pad.svg">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./games.css">
+  <link rel="modulepreload" href="./swing/race.js">
+  <link rel="modulepreload" href="./swing/game.js">
+  <link rel="modulepreload" href="./swing/physics.js">
+  <link rel="modulepreload" href="./swing/city.js">
+  <link rel="modulepreload" href="./swing/rider.js">
+  <link rel="modulepreload" href="./assets/vendor/three.module.min.js">
+  <link rel="modulepreload" href="./src/link.js">
+  <link rel="modulepreload" href="./src/shared.js">
+  <script>
+    // Honor a selection made while the game modules are still downloading.
+    let earlyChoice
+    function remember(event) {
+      const button = event.target.closest('.menu-btn, .help')
+      if (!button || button.onclick) return
+      earlyChoice?.removeAttribute('aria-busy')
+      earlyChoice = button
+      button.setAttribute('aria-busy', 'true')
+    }
+    document.addEventListener('click', remember)
+    document.addEventListener('DOMContentLoaded', () => {
+      document.removeEventListener('click', remember)
+      if (!earlyChoice || document.querySelector('dialog').open) return
+      earlyChoice.removeAttribute('aria-busy')
+      if (earlyChoice.onclick) earlyChoice.click()
+      else earlyChoice.textContent = 'Reload to retry'
+    })
+  </script>
 </head>
 <body class="runner">
   <main id="home">
