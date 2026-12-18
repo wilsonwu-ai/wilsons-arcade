@@ -288,11 +288,12 @@ export function makeRider(index=0,suit=0){
       pos.needsUpdate=true
     }
   }
-  function idle(t=0){
+  function idle(t=0,glance=0){
     const breath=Math.sin(t*2.17)
     hips.rotation.set(0,0,0)
     chest.rotation.set(-.035+.018*breath,-.132+.019*breath,.043)
     head.rotation.set(-.058+.029*Math.cos(1.8*t),.21+.095*Math.sin(.91*t),-.063)
+    if(climber)head.rotation.y-=1.27*glance
     for(const {upper,elbow,s} of arms){
       upper.rotation.set(-.18+s*.105,0,s*(.206+.015*breath+s*.042)-.043)
       elbow.rotation.set(.37-.13*s+.028*breath,0,-s*.094)

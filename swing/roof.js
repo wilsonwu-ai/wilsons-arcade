@@ -4,6 +4,8 @@ import {atmosphere} from './sky.js'
 import {skyline} from './skyline.js'
 import {makeRider} from './rider.js'
 
+export const profileAngle=2.39
+
 // Paint the deck in one texture, including the small non-slip panels and rivets.
 function launchPad(scene){
   const c=document.createElement('canvas')
@@ -106,19 +108,21 @@ export function rooftop(renderer) {
     }
     turn+=(dx-turn)*.1;tilt+=(dy-tilt)*.1
     const close=detail!==null
-    const focus=close?.402:suit===2?.033:.13
+    const back=close?T.MathUtils.smoothstep(detail,profileAngle,Math.PI):0
+    const glance=close?T.MathUtils.smoothstep(detail,1.2,profileAngle)*(1-back):0
+    const focus=close?.52-.12*back:suit===2?.033:.13
     const angle=close?0:.037*Math.sin(t*.28)+turn*.032
-    const dist=close?(portrait?Math.max(1.88,1.25*h/w):1.75):(portrait?9.1:suit===2?5.21:5.6)
+    const dist=close?(portrait?Math.max(2.67,1.25*h/w):2.19-.44*back):(portrait?9.1:suit===2?5.21:5.6)
     // A shifted lens keeps the character straight at the edge of a wide screen.
     const ox=close?(portrait?0:-.18):portrait?-.075:-.215
-    const oy=close?(portrait?.122:0):portrait?.236:-.029
+    const oy=close?(portrait?.085:0):portrait?.236:-.029
     cam.setViewOffset(w,h,w*ox,h*oy,w,h)
     cam.position.set(Math.sin(angle)*dist,dist*(close?.018:.138+tilt*.008)+focus,dist*Math.cos(angle))
     cam.lookAt(0,focus,0)
     pilots[2].root.rotation.y=close?Math.PI+.13+detail:Math.PI+.02
     sky.clock.value=t
     for(let i=0;i<pilots.length;i++)pilots[i].root.visible=i===suit
-    pilots[suit].idle(t)
+    pilots[suit].idle(t,glance)
     renderer.render(scene,cam)
   }
   return {draw,setCity:landmark.select,setLight:sky.setLight,resize(){w=0}}

@@ -539,6 +539,7 @@ export function makeWorksite(scene,kind,city,suit){
     root.removeFromParent()
     const resources=new Set()
     root.traverse(obj=>{
+      if(obj.isInstancedMesh)resources.add(obj)
       if(obj.geometry)resources.add(obj.geometry)
       if(obj.material){
         if(obj.material.map)resources.add(obj.material.map)

@@ -72,7 +72,7 @@ function directory(){
 export function setupLobby({choose,start,invite,help}){
   toolbar()
   $('.back').innerHTML=icon('back')+' Arcade'
-  $('[data-suit="2"]').insertAdjacentHTML('afterbegin','<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#414859" d="M4 14Q5 3 16 3t12 11l-2 10-10 6-10-6z"/><path fill="#0a1427" d="M4 10Q14 12 28 10l1 11-13-2-13 2Z"/><path fill="#ffaa47" d="M5 12Q16 14 27 12v7l-11-2-11 2Z"/></svg>')
+  $('[data-suit="2"]').insertAdjacentHTML('afterbegin','<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="#ed2445" d="M4 15Q4 4 16 4t12 11c0 7-7 15-12 15S4 22 4 15"/><path fill="#d7dfef" d="M13 6 16 0 19 6Z"/><path style="stroke:#150e20;stroke-width:2" fill="white" d="M5 12 14 17Q10 27 5 12ZM27 12 18 17Q22 27 27 12Z"/></svg>')
   $('#inspect').insertAdjacentHTML('afterbegin',glyph('<circle cx="10" cy="10" r="7"/><path d="M16 16l6 6M7 10h6M10 7v6"/>'))
   $('#return').insertAdjacentHTML('afterbegin',icon('back'))
   $('[data-suit="0"]').insertAdjacentHTML('afterbegin',helmet('#10ffec','#6632ab'))
@@ -127,7 +127,11 @@ export function setupLobby({choose,start,invite,help}){
     if($('#home').hidden||$('dialog').open||e.altKey||e.metaKey||e.ctrlKey||e.repeat)return
     if(!$('#gear').hidden){
       if(e.key==='Escape')$('#return').click()
-      if(e.key==='ArrowLeft'||e.key==='ArrowRight')$('#gear [aria-pressed="false"]').click()
+      if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+        const views=[...document.querySelectorAll('#gear .picker button')]
+        const i=views.findIndex(b=>b.getAttribute('aria-pressed')==='true')
+        views[(i+(e.key==='ArrowLeft'?-1:1)+views.length)%views.length].click()
+      }
       return
     }
     const id={KeyT:'lights',KeyV:'suits',KeyC:'cities'}[e.code]

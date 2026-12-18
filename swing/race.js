@@ -1,7 +1,7 @@
 import {$,get,save,sound,tool,room,panel,action,closePanel,touch} from '../src/shared.js'
 import {LENGTH,gates} from './physics.js'
 import {createRace,createRenderer} from './game.js'
-import {rooftop} from './roof.js'
+import {rooftop,profileAngle} from './roof.js'
 import {jobStage} from './site.js'
 import {cities,liftState,assigned,shifts} from './jobs.js'
 import {setupLobby,config,chosenCrew,record,score,keyForJob} from './lobby.js'
@@ -209,7 +209,7 @@ function render(now){
     if(stage&&(needsFrame||(!reduced.matches&&!$('dialog').open&&now-previewAt>=32))){
       previewAt=now;needsFrame=false
       if(detail!==null)spin+=(detail-spin)*(reduced.matches?1:.245)
-      stage.draw(reduced.matches?0:now*.001,config.suit,reduced.matches?0:dx,reduced.matches?0:dy,detail===null?null:spin)
+      stage.draw(reduced.matches?0:now*.001,detail===null?config.suit:2,reduced.matches?0:dx,reduced.matches?0:dy,detail===null?null:spin)
     }
     return
   }
@@ -282,17 +282,30 @@ function inspect(view){
   home.classList.toggle('inspecting',!closed)
   $('#gear').hidden=closed
   for(const el of home.children)if(el.id!=='gear')el.inert=!closed
-  $('#front').setAttribute('aria-pressed',String(view===0))
-  $('#backside').setAttribute('aria-pressed',String(view===Math.PI))
-  set($('#gear p'),view?'The tonal seal frames the Toronto skyline with sheet metal and roofing tools.':'Grey fleece with a stand collar, white Local 30 lettering, a vertical chest pocket and two angled pockets.')
-  if(closed)$('#inspect').focus({preventScroll:true})
-  else if(view===0)$('#front').focus({preventScroll:true})
-  else $('#backside').focus({preventScroll:true})
+  for(const {id,angle,caption} of vestViews){
+    $('#'+id).setAttribute('aria-pressed',String(view===angle))
+    if(view===angle){
+      set($('#gear p'),caption)
+      $('#'+id).focus({preventScroll:true})
+    }
+  }
+  if(closed)($('#inspect').hidden?$('#suits [aria-pressed=true]'):$('#inspect')).focus({preventScroll:true})
   needsFrame=true
 }
+const vestViews=[
+  {id:'front',angle:0,caption:'A grey Local 30 fleece vest over a red webbed suit, with a spiked mask and studded cuffs.'},
+  {id:'backside',angle:Math.PI,caption:'The embossed Local 30 seal frames the Toronto skyline with sheet metal and roofing tools.'},
+  {id:'profile',angle:profileAngle,caption:'The spiked crest runs from the brow to the back of the webbed mask.'}
+]
 $('#inspect').onclick=()=>inspect(0)
-$('#front').onclick=()=>inspect(0)
-$('#backside').onclick=()=>inspect(Math.PI)
+for(const {id,angle} of vestViews){
+  $('#'+id).onclick=()=>inspect(angle)
+  if(stage&&location.hash==='#vest-'+id){
+    spin=angle
+    inspect(angle)
+    history.replaceState(null,'',location.pathname+location.search)
+  }
+}
 $('#return').onclick=()=>inspect(null)
 addEventListener('load',()=>{needsFrame=true})
 tool($('.hud-tools'),'pause','Pause or leave',pause)

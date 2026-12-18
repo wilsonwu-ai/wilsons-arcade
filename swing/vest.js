@@ -7,15 +7,15 @@ const pattern=[
   [-.048,.268,.179,1090,1131,315,305],
   [-.031,.272,.182,1070,1110,316,305],
   [-.026,.271,.182,1063,1103,316,305],
-  [ .018,.262,.174,1016, 990,313,305],
-  [ .125,.251,.167, 880, 819,304,302],
-  [ .241,.262,.184, 680, 669,305,303],
-  [ .321,.279,.189, 571, 570,305,307],
-  [ .373,.299,.198, 499, 506,310,302],
-  [ .422,.316,.208, 445, 448,282,282],
-  [ .486,.32, .202, 377, 375,262,261],
-  [ .548,.306,.182, 313, 299,269,267],
-  [ .596,.285,.146, 264, 252,282,273],
+  [ .018,.262,.174,1016, 908,313,305],
+  [ .125,.251,.167, 880, 791,304,302],
+  [ .241,.262,.184, 680, 667,305,303],
+  [ .321,.279,.189, 571, 582,305,307],
+  [ .373,.299,.198, 499, 527,310,302],
+  [ .422,.316,.208, 445, 475,282,282],
+  [ .486,.32, .202, 377, 407,262,261],
+  [ .548,.306,.182, 313, 341,269,267],
+  [ .596,.285,.146, 264, 279,282,273],
   [ .619,.247,.14,  248, 226,243,229],
   [ .642,.198,.137, 232, 200,195,186],
   [ .659,.147,.134, 216, 167,138,125],
@@ -38,7 +38,11 @@ function panel(front){
       const zipper=front?.004*Math.exp(-u*u*700):0
       const seam=y<.09?(1-u*u)*(.09-y)*.10:0
       pos.push(u*(w+ripple),y-seam*(front?.4:1.6),s*depth*(d+ripple+zipper))
-      const x=627+s*u*(front?fw:bw)*(1+(front?.16:.24)*(1-u*u))
+      // Keep the seal circular over the taper of the torso. Blend back to
+      // the garment seam only past the outside of the teeth.
+      const edge=(bw-5)*(.7+.3*Math.abs(u))
+      const backX=y>.55?u*bw:Math.sign(u)*Math.min(1062*w*Math.abs(u),edge)
+      const x=627+(front?-u*fw*(1+.16*(1-u*u)):backX)
       const py=front?fy:by
       uv.push(x/1254,1-py/1254)
       if(j<segments&&i<pattern.length-1){
@@ -56,6 +60,64 @@ function panel(front){
   return geo
 }
 
+// At racing distance the fine embossed lettering would disappear into
+// the fleece. Keep a simplified version of the round Toronto mark.
+function distanceSeal(){
+  const c=document.createElement('canvas')
+  c.width=c.height=256
+  const g=c.getContext('2d')
+  g.translate(128,128)
+  const silver=g.createLinearGradient(0,-120,0,120)
+  silver.addColorStop(0,'#ffffff')
+  silver.addColorStop(.5,'#dce3ed')
+  silver.addColorStop(1,'#adb5c1')
+  const disk=(r,fill)=>{
+    g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.fillStyle=fill;g.fill()
+  }
+  disk(127,'#10121e');disk(119,silver);disk(106,'#161823')
+  g.fillStyle=silver
+  const skyline=new Path2D('M-70 -41h8v-20h12v12h9v-23h12v21h14v-9h8l3-15h-6v-7h7L0-104 3-82h7v7H4l3 15h8v8h10v-22h13v14h9v-7h13v26h10v7H-70Z')
+  g.fill(skyline)
+  g.font='900 132px Arial, sans-serif'
+  g.textAlign='center'
+  g.lineWidth=5
+  g.strokeStyle='#f9fcff'
+  g.strokeText('30',0,65)
+  g.fillText('30',0,65)
+  const t=new T.CanvasTexture(c)
+  t.colorSpace=T.SRGBColorSpace
+  t.anisotropy=4
+  return t
+}
+
+// Retain the actual embossed artwork, including the two trades and skyline.
+// A local contrast pass keeps the tooling lit on the shadowed side at night.
+let smallSeal
+function emboss(shader){
+  shader.uniforms.smallSeal={value:smallSeal??=distanceSeal()}
+  // Use one distance for the entire garment. An oblique shoulder must never
+  // switch marks while the centre of the same seal is still in close-up.
+  shader.vertexShader='varying float farView;\n'+shader.vertexShader.replace(
+    '#include <begin_vertex>',`#include <begin_vertex>
+      farView=step(4.4,length(modelViewMatrix[3].xyz));`)
+  shader.fragmentShader='varying float farView; uniform sampler2D smallSeal;\n'+shader.fragmentShader.replace(
+    '#include <opaque_fragment>',`
+      vec2 stamp=(vMapUv*1254.-vec2(626.,632.))/234.;
+      float r=length(stamp);
+      vec3 mark=texture2D(smallSeal,stamp*.5+.5).rgb;
+      float base=texture2D(map,vMapUv,2.6).r;
+      float relief=diffuseColor.r-base;
+      float silver=smoothstep(-.092,.175,relief+.31*(diffuseColor.r-.159));
+      vec3 pressed=mix(vec3(.018,.019,.03),vec3(.79,.815,.87),silver);
+      float ring=1.-smoothstep(.005,.019,abs(r-.865));
+      pressed+=vec3(.13)*ring;
+      vec3 metal=mix(pressed,mark,farView);
+      float light=.69+.31*clamp(dot(normal,normalize(vec3(-.36,.6,.71))),0.,1.);
+      float coverage=1.-smoothstep(.97,1.005,r);
+      outgoingLight=mix(outgoingLight,metal*light,coverage);
+      #include <opaque_fragment>`)
+}
+
 // Material instances belong to the scene. The browser reuses the same decoded
 // image sources between the lobby, a race and each new work site.
 const loader=new T.TextureLoader()
@@ -69,6 +131,7 @@ export function wearVest(chest){
       map:tex,roughness:.92,metalness:0,side:T.DoubleSide,
       bumpMap:tex,bumpScale:.0018,emissive:0x686465,emissiveMap:tex
     })
+    if(!front)fabric.onBeforeCompile=emboss
     const panelMesh=new T.Mesh(panel(front),fabric)
     chest.add(panelMesh)
   }
