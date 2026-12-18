@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <title>Neon Tether · Wilson’s Arcade</title>
+  <link rel="icon" href="./assets/pad.svg">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./games.css">
+</head>
+<body class="runner">
+  <main id="home">
+    <img class="art" src="./assets/racer.webp" alt="" fetchpriority="high">
+    <a class="back" href="./">Arcade</a>
+    <div class="tools"></div>
+    <div class="race-title"><h1>Neon<br><span>Tether</span></h1><div class="personal"></div></div>
+    <div class="modes">
+      <button class="menu-btn active" id="solo" data-icon="play">Start race</button>
+      <button class="menu-btn" id="online" data-icon="network">Race a friend</button>
+    </div>
+    <button class="help">How to play</button>
+  </main>
+  <section id="game" aria-label="Neon Tether race" hidden>
+    <canvas id="street"></canvas>
+    <div class="hud-tools tools"></div>
+    <div class="position"><b>1</b> / <span>6</span></div>
+    <div class="progress"><span></span></div>
+    <div class="meters"></div>
+    <div class="telemetry"><div class="rings">0 / 19</div><div class="speed"></div></div>
+    <div class="strip"></div>
+    <div class="callout" aria-live="polite"></div>
+  </section>
+  <dialog></dialog>
+  <script type="module" src="./swing/race.js"></script>
+</body>
+</html>

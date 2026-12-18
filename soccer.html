@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <title>Skyline Strikers · Wilson’s Arcade</title>
+  <link rel="icon" href="./assets/pad.svg">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./games.css">
+</head>
+<body class="football">
+  <main id="home">
+    <picture>
+      <source media="(max-aspect-ratio: 9/10)" srcset="./assets/portrait.webp">
+      <img class="art" src="./assets/title.webp" alt="Skyline Strikers" fetchpriority="high">
+    </picture>
+    <a class="back" href="./">Arcade</a>
+    <div class="tools"></div>
+    <div class="modes">
+      <button class="menu-btn active" id="solo" data-icon="play">Quick match</button>
+      <button class="menu-btn" id="local" data-icon="pair">Local 2P</button>
+      <button class="menu-btn" id="online" data-icon="network">Play a friend</button>
+      <button class="menu-btn" id="practice" data-icon="cone">Free practice</button>
+    </div>
+    <button class="help">How to play</button>
+  </main>
+  <section id="game" hidden aria-label="Soccer match">
+    <canvas id="pitch"></canvas>
+    <div class="score"><span id="blue">BOLTS</span><b>0</b><time>1:30</time><b>0</b><span id="red">BLAZE</span></div>
+    <div class="hud-tools tools"></div>
+    <div class="callout" aria-live="polite"></div>
+    <div class="strip"></div>
+    <div class="pad" hidden>
+      <div class="stick"><i></i></div>
+      <div class="pads">
+        <button data-key="lob">Lob</button><button data-key="burst">Dash</button>
+        <button data-key="pass">Pass</button><button data-key="shoot">Shoot</button>
+        <button data-key="through">Thru</button><button data-key="swap">Swap</button>
+      </div>
+    </div>
+  </section>
+  <dialog></dialog>
+  <script type="module" src="./src/football.js"></script>
+</body>
+</html>

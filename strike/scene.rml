@@ -1,0 +1,51 @@
+<Rive version="1" kind="fragment">
+  <Artboard defaultStateMachineId="0:7" styleId="0:5" width="108" height="80" name="Fast forward" id="0:2">
+    <LayoutComponentStyle name="Artboard Style" id="0:5"/>
+    <Fill name="Background"><SolidColor colorValue="FFFFFFFF" name="Paper"/></Fill>
+    <Shape x="47" y="40" name="Lead" id="0:14">
+      <PointsPath isClockwise="true" name="Tip">
+        <StraightVertex x="0" y="-27"/><StraightVertex x="21" y="-27"/>
+        <StraightVertex x="40" y="0"/><StraightVertex x="17" y="27"/>
+        <StraightVertex x="-5" y="27"/><StraightVertex x="18" y="0"/>
+      </PointsPath>
+      <Fill name="Indigo"><SolidColor colorValue="FF07153A" name="Ink"/></Fill>
+    </Shape>
+    <Shape x="17" y="40" name="Follow" id="0:15">
+      <PointsPath isClockwise="true" name="Tail">
+        <StraightVertex x="0" y="-27"/><StraightVertex x="21" y="-27"/>
+        <StraightVertex x="40" y="0"/><StraightVertex x="17" y="27"/>
+        <StraightVertex x="-5" y="27"/><StraightVertex x="18" y="0"/>
+      </PointsPath>
+      <Fill name="Indigo"><SolidColor colorValue="FF07153A" name="Ink"/></Fill>
+    </Shape>
+    <StateMachine name="Forward" id="0:7">
+      <StateMachineLayer name="Cycle" id="0:8">
+        <AnyState x="200" y="-120"/><ExitState x="400" y="-120"/>
+        <EntryState><StateTransition stateToId="0:12"/></EntryState>
+        <AnimationState x="200" animationId="0:6" id="0:12"/>
+      </StateMachineLayer>
+    </StateMachine>
+    <LinearAnimation duration="64" loopValue="loop" name="Sprint" id="0:6">
+      <KeyedObject objectId="0:14">
+        <KeyedProperty propertyKey="13">
+          <KeyFrameDouble value="47" frame="0" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+          <KeyFrameDouble value="63" frame="14" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+          <KeyFrameDouble value="47" frame="40"/>
+        </KeyedProperty>
+      </KeyedObject>
+      <KeyedObject objectId="0:15">
+        <KeyedProperty propertyKey="13">
+          <KeyFrameDouble value="17" frame="0"/>
+          <KeyFrameDouble value="17" frame="4" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+          <KeyFrameDouble value="27" frame="19" interpolationType="cubic"><CubicEaseInterpolator/></KeyFrameDouble>
+          <KeyFrameDouble value="17" frame="40"/>
+        </KeyedProperty>
+        <KeyedProperty propertyKey="18">
+          <KeyFrameDouble value="1" frame="0" interpolationType="linear"/>
+          <KeyFrameDouble value="0.42" frame="13" interpolationType="linear"/>
+          <KeyFrameDouble value="1" frame="30"/>
+        </KeyedProperty>
+      </KeyedObject>
+    </LinearAnimation>
+  </Artboard>
+</Rive>

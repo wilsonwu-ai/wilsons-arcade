@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Wilson’s Arcade — Choose your game</title>
+  <meta name="theme-color" content="#060e27">
+  <meta name="description" content="Take Wilson onto a rooftop soccer pitch or swing between neon skyscrapers. Play solo or challenge a friend.">
+  <link rel="icon" href="./assets/pad.svg">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body class="hub">
+  <header>
+    <div class="brand"><img src="./assets/pad.svg" alt="">Wilson’s<span>Arcade</span></div>
+    <h1>Choose your game</h1>
+    <div class="tools"></div>
+  </header>
+  <main class="covers">
+    <a class="cover soccer selected" href="./soccer.html" aria-label="Play Soccer">
+      <img src="./assets/football.webp" alt="" fetchpriority="high">
+      <div class="choice"><h2>Soccer</h2><span class="play">Play<i class="arrows"></i></span></div>
+    </a>
+    <a class="cover swing" href="./tether.html" aria-label="Play Spiderverse">
+      <img src="./assets/racer.webp" alt="" fetchpriority="high">
+      <div class="choice"><h2>Spiderverse</h2><span class="play">Play<i class="arrows"></i></span></div>
+    </a>
+    <div class="split" aria-hidden="true"></div>
+    <svg class="bolt" viewBox="0 0 102 127" aria-hidden="true">
+      <path d="M46 6H94L64 44H92L10 121L38 65H9Z" fill="#ffdf10" stroke="#09132f" stroke-linejoin="round" stroke-width="13"/>
+      <path d="M46 6H94L64 44H92L10 121L38 65H9Z" fill="#ffdf10" stroke="white" stroke-linejoin="round" stroke-width="4"/>
+    </svg>
+  </main>
+  <script type="module">
+    import {toolbar,sound} from './src/shared.js'
+    toolbar()
+    const games=[...document.querySelectorAll('.cover')]
+    function select(i){
+      if(!games[i].classList.contains('selected'))sound('tick')
+      games.forEach((game,j)=>game.classList.toggle('selected',j===i))
+    }
+    games.forEach((game,i)=>{
+      game.onpointerenter=()=>select(i)
+      game.onfocus=()=>select(i)
+    })
+    addEventListener('keydown',e=>{
+      if(e.key.startsWith('Arrow')){
+        e.preventDefault()
+        games[+['ArrowRight','ArrowDown'].includes(e.key)].focus()
+      }
+      if(e.key==='Enter'&&document.activeElement===document.body)document.querySelector('.selected').click()
+    })
+  </script>
+</body>
+</html>
