@@ -3,15 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-  <title>Neon Tether · Wilson’s Arcade</title>
+  <title>Neon Tether · Union Jobs · Wilson’s Arcade</title>
+  <meta name="theme-color" content="#17132d">
+  <meta name="description" content="Swing between towers and team up with local crews in Toronto, New York City and Boston.">
   <link rel="icon" href="./assets/pad.svg">
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./games.css">
+  <link rel="stylesheet" href="./swing/tether.css">
   <link rel="modulepreload" href="./swing/race.js">
+  <link rel="modulepreload" href="./swing/roof.js">
+  <link rel="modulepreload" href="./swing/sky.js">
+  <link rel="modulepreload" href="./swing/skyline.js">
+  <link rel="modulepreload" href="./swing/landmarks.js">
   <link rel="modulepreload" href="./swing/game.js">
   <link rel="modulepreload" href="./swing/physics.js">
   <link rel="modulepreload" href="./swing/city.js">
   <link rel="modulepreload" href="./swing/rider.js">
+  <link rel="modulepreload" href="./swing/underlay.js">
+  <link rel="modulepreload" href="./swing/vest.js">
+  <link rel="preload" href="./assets/local30-front.png" as="image" crossorigin>
+  <link rel="preload" href="./assets/local30-back.png" as="image" crossorigin>
   <link rel="modulepreload" href="./assets/vendor/three.module.min.js">
   <link rel="modulepreload" href="./src/link.js">
   <link rel="modulepreload" href="./src/shared.js">
@@ -19,7 +30,7 @@
     // Honor a selection made while the game modules are still downloading.
     let earlyChoice
     function remember(event) {
-      const button = event.target.closest('.menu-btn, .help')
+      const button = event.target.closest('#home button:not(.tool)')
       if (!button || button.onclick) return
       earlyChoice?.removeAttribute('aria-busy')
       earlyChoice = button
@@ -36,26 +47,83 @@
   </script>
 </head>
 <body class="runner">
+  <canvas id="street" aria-hidden="true"></canvas>
   <main id="home">
-    <img class="art" src="./assets/racer.webp" alt="" fetchpriority="high">
-    <a class="back" href="./">Arcade</a>
-    <div class="tools"></div>
-    <div class="race-title"><h1>Neon<br><span>Tether</span></h1><div class="personal"></div></div>
-    <div class="modes">
-      <button class="menu-btn active" id="solo" data-icon="play">Start race</button>
-      <button class="menu-btn" id="online" data-icon="network">Race a friend</button>
+    <div class="tools"><a class="back" href="./">Arcade</a></div>
+    <div class="launch">
+      <div class="brandline">Wilson’s Arcade <span>/</span> Spiderverse</div>
+      <h1>Neon Tether</h1>
+      <div class="settings">
+        <div class="legend" id="city-label">City <kbd>C</kbd></div>
+        <div class="picker" id="cities" role="group" aria-labelledby="city-label">
+          <button data-city="toronto" aria-pressed="true">Toronto</button>
+          <button data-city="nyc" aria-pressed="false">New York</button>
+          <button data-city="boston" aria-pressed="false">Boston</button>
+        </div>
+        <div class="legend" id="light-label">City light <kbd>T</kbd></div>
+        <div class="picker" id="lights" role="group" aria-labelledby="light-label">
+          <button data-light="day" aria-pressed="true">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>Day</button>
+          <button data-light="sunset" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 17h20M5 21h14M6 14a6 6 0 0 1 12 0M2 13h1m1-7 2 2m6-6v3m8 1-2 2m3 5h1"/></svg>Sunset</button>
+          <button data-light="night" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11M17 3v6M14 6h6"/></svg>Night</button>
+        </div>
+        <div class="legend" id="suit-label">Courier <kbd>V</kbd></div>
+        <div class="picker" id="suits" role="group" aria-labelledby="suit-label">
+          <button data-suit="2" aria-pressed="true">Local 30</button>
+          <button data-suit="0" aria-pressed="false">Volt</button>
+          <button data-suit="1" aria-pressed="false">Frost</button>
+        </div>
+      </div>
+      <div class="modes">
+        <button id="jobs"><strong>Union jobs</strong><span>0 / 4 complete</span></button>
+        <button id="solo"><strong>Start race</strong><span class="personal">2 km · Solo</span></button>
+      </div>
+      <div class="links">
+        <button id="hall">Union hall</button>
+        <button id="online">Race a friend</button>
+        <button class="help">Controls</button>
+        <button id="tutorial">Tutorial</button>
+      </div>
+      <div class="bindings"><span><kbd>Space</kbd> Swing</span><span><kbd>A</kbd><kbd>D</kbd> Steer</span><span><kbd>Esc</kbd> Pause</span></div>
     </div>
-    <button class="help">How to play</button>
+    <button id="inspect">View vest</button>
+    <section id="gear" aria-label="Local 30 vest" hidden>
+      <div class="brandline">Toronto / Sheet Metal Workers &amp; Roofers</div>
+      <h2>Local 30</h2>
+      <p></p>
+      <div class="picker">
+        <button id="front" aria-pressed="true">Front</button>
+        <button id="backside" aria-pressed="false">Back</button>
+      </div>
+      <button id="return">Back to menu</button>
+    </section>
+    <button id="ride" hidden></button>
+    <button id="tour">Watch run</button>
   </main>
-  <section id="game" aria-label="Neon Tether race" hidden>
-    <canvas id="street"></canvas>
+  <section id="game" aria-label="Neon Tether" hidden>
     <div class="hud-tools tools"></div>
-    <div class="position"><b>1</b> / <span>6</span></div>
-    <div class="progress"><span></span></div>
-    <div class="meters"></div>
-    <div class="telemetry"><div class="rings">0 / 19</div><div class="speed"></div></div>
-    <div class="strip"></div>
-    <div class="callout" aria-live="polite"></div>
+    <div class="racing">
+      <div class="position"><b>1</b> / <span>6</span></div>
+      <div class="progress"><span></span></div>
+      <div class="meters"></div>
+      <div class="crew-tag"></div>
+      <div class="telemetry"><div class="rings"></div><div class="speed"></div></div>
+      <div class="radar"><canvas width="300" height="300" id="radar"></canvas><b></b></div>
+      <div class="strip" aria-label="Gameplay controls"></div>
+      <div class="callout" aria-live="polite"></div>
+    </div>
+    <div id="dispatch" hidden><b></b><span></span></div>
+    <button id="skip" hidden>Go to job site →</button>
+    <div id="work" hidden>
+      <div class="task"><b></b><span></span></div>
+      <button class="align">
+        <span class="feedback" aria-live="polite"></span>
+        <span class="track"><span class="target"></span><i></i></span>
+        <span class="hint"></span>
+      </button>
+    </div>
   </section>
   <dialog></dialog>
   <script type="module" src="./swing/race.js"></script>

@@ -1,12 +1,44 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { Match } from '../src/sim.js'
+import { Match, Warmup } from '../src/sim.js'
 
 const tick = 1 / 120
 function play(match, seconds, a = {}, b = {}) {
   for (let i=0; i<Math.round(seconds*120); i++) match.step(tick,[a,b])
 }
 const events = (m,type) => m.events.filter(e => e.type === type)
+
+test('tutorial gives Wilson the pitch alone and waits at each step without a clock', () => {
+  const m = new Warmup()
+  assert.deepEqual(m.players.filter(p=>!p.hidden).map(p=>p.name),['Wilson'])
+  play(m,2,{x:-1,pass:true,shoot:true,burst:true})
+  assert.equal(m.lesson,'move')
+  assert.equal(m.ball.owner,0)
+  play(m,5,{x:1})
+  assert.equal(m.lesson,'dash')
+  assert.ok(m.players[0].x<710)
+  play(m,5,{x:1,burst:true})
+  assert.equal(m.lesson,'shoot')
+  assert.equal(events(m,'burst').length,1)
+  assert.equal(m.time,90)
+  assert.deepEqual(m.score,[0,0])
+})
+
+test('tutorial shots score on release and wait for the player to start a new match', () => {
+  for (const hold of [tick,.8]) {
+    const m = new Warmup()
+    play(m,.6,{x:1})
+    play(m,tick,{burst:true})
+    play(m,hold,{shoot:true})
+    assert.equal(m.ball.owner,0)
+    play(m,3)
+    assert.equal(m.lesson,'done')
+    assert.equal(events(m,'shot').length,1)
+    assert.equal(events(m,'goal').length,1)
+    assert.deepEqual(m.score,[1,0])
+    assert.equal(m.phase,'goal')
+  }
+})
 
 test('Wilson starts with the ball and either local player can move independently', () => {
   const m = new Match('local')

@@ -58,15 +58,6 @@ kbd{font:inherit;font-size:.89em;padding:.13em .47em .22em;background:white;colo
 .pads button[data-key=pass]{background:#166aea;grid-row:2;grid-column:2}
 .pads button[data-key=swap]{grid-row:2;grid-column:1}
 .pads button.held{scale:.88;filter:brightness(1.33)}
-.runner{--accent:var(--cyan)}
-.runner #home{background:#160b38 url(./assets/racer.webp) center 33% / cover}
-.runner #home:after{background:linear-gradient(100deg,#110829 10%,#1e1047f8 21%,#130632bb 34%,transparent 59%),linear-gradient(0deg,#150730a6,transparent 28%)}
-.runner .art{width:76%;left:auto;right:0;object-fit:cover;object-position:50% 24%;mask-image:linear-gradient(90deg,transparent,#000 29%)}
-.runner .modes{top:64%}
-.race-title{position:absolute;left:7%;top:19%;transform:rotate(-5deg)}
-.race-title h1{font-size:min(16.8dvh,14vw);letter-spacing:-.022em;line-height:.82;transform:skew(-7deg);text-shadow:0 .055em 0 #5506aa,.02em .09em 0 #ff3d91}
-.race-title h1 span{color:var(--cyan)}
-.personal{font:clamp(18px,2.75vmin,38px) Play;margin-top:1.45em;text-transform:uppercase}
 .position,.telemetry>div,.meters{background:#070d2cd9;padding:.22em .7em;transform:skew(-10deg)}
 .position{left:2.3%;top:2.7%}
 .position b{font-weight:400;font-size:1.55em;color:var(--cyan)}
@@ -87,22 +78,15 @@ kbd{font:inherit;font-size:.89em;padding:.13em .47em .22em;background:white;colo
  .football .art{height:79%;mask-image:linear-gradient(#000 80%,transparent)}
  .football .modes{top:45%;width:37vw}
  .football .menu-btn{font-size:3.45vmin}
- .runner .modes{width:36vw}
 }
 @media(max-aspect-ratio:9/10){
  .football .art{height:96%}
  #home .tools{font-size:15px;top:auto;bottom:max(2.2dvh,env(safe-area-inset-bottom));right:5%}
  #home .back,#home .help{top:auto;bottom:max(2.2dvh,env(safe-area-inset-bottom));left:5%;right:auto;padding:.64em .75em;font-size:clamp(12px,3vmin,20px)}
  #home .help{left:33%}
- .modes,.runner .modes{top:60.7%;width:min(72vw,46dvh);left:50%;transform:translateX(-50%) skew(-10deg);gap:.93dvh}
+ .modes{top:60.7%;width:min(72vw,46dvh);left:50%;transform:translateX(-50%) skew(-10deg);gap:.93dvh}
  .menu-btn{font-size:min(5.5vw,3.05dvh);height:6.65dvh}
  .menu-btn.active{transform:none}
- .runner .art{width:100%;height:83%;mask-image:none;object-position:50% 15%}
- .runner #home:after{background:linear-gradient(0deg,#090724 0%,#0c072c 18%,#0f06305c 49%,transparent 70%)}
- .runner .modes{top:73%}
- .race-title{top:43%;left:9%}
- .race-title h1{font-size:min(20vw,11.7dvh)}
- .personal{font-size:min(5vw,2.5dvh);margin-top:1.25em}
  #game .tools{font-size:14px;right:4%;top:1.6%}
  .score{left:4%;transform:skew(-9deg);top:1.8%;font-size:clamp(15px,4vw,24px)}
  .pad{--size:min(13vw,8.6dvh);padding:0 4vw max(6.7dvh,env(safe-area-inset-bottom))}

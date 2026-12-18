@@ -1,4 +1,6 @@
+import {landmarks} from './landmarks.js'
 import * as THREE from '../assets/vendor/three.module.min.js'
+import {atmosphere} from './sky.js'
 import {createCity} from './city.js'
 import {makeRider} from './rider.js'
 import {LENGTH, clamp, gates, newRunner, tick, bot} from './physics.js'
@@ -78,11 +80,11 @@ function course(scene) {
     mesh(finish,new THREE.BoxGeometry(.5,68,.5),ink(0xffee77)).position.set(x,34,0)
     mesh(finish,new THREE.BoxGeometry(1.7,68,1.7),glow(0xffc404,.32)).position.set(x,34,0)
   }
-  return p=>{
+  return (p,limit)=>{
     finish.visible = p.d>LENGTH-400
     for (let i=0;i<rings.length;i++) {
       const ring=rings[i], gap=gates[i].d-p.d
-      ring.visible=gap>0 && gap<275
+      ring.visible=gates[i].d<limit && gap>0 && gap<275
       if (ring.visible) ring.rotation.z=p.time*.6
     }
   }
@@ -133,10 +135,10 @@ function ribbon(scene,color,feet) {
   }
 }
 
-function racer(scene,id) {
-  const model=makeRider(id)
+function racer(scene,id,suit=0) {
+  const model=makeRider(id,suit)
   scene.add(model.root)
-  const color=palette[id]
+  const color=suit?0xff3054:palette[id]
   const beam=new THREE.Group()
   const geometry=new THREE.CylinderGeometry(1,1,1,6,1,true)
   mesh(beam,geometry,ink(id===0?0xeaffff:color)).scale.set(.043,1,.043)
@@ -274,22 +276,34 @@ function interpolate(previous,packet,time,dt) {
   return next
 }
 
-export function createRace(canvas) {
-  const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+export function createRenderer(canvas) {
+  return new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
+}
+
+export function createRace(canvas,renderer=createRenderer(canvas)) {
   const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(62,1,.1,1300)
-  scene.fog=new THREE.Fog(0x63529c,65,555)
-  scene.add(camera,new THREE.HemisphereLight(0xabcaff,0xff94d8,1.85))
-  const key=new THREE.DirectionalLight(0xffdca1,2.25)
-  key.position.set(-5,8,3)
-  const rim=new THREE.DirectionalLight(0x2ebffd,3.55)
-  rim.position.set(3,3,-4)
-  scene.add(key,rim)
+  scene.add(camera)
+  const sky=atmosphere(scene)
   const city=createCity(scene)
+  const landmark=landmarks(scene,true)
+  function setCity(code){
+    city.setCity(code)
+    landmark.select(code)
+  }
+  function setLight(mode) {
+    sky.setLight(mode)
+    city.setLight(mode)
+  }
   const track=course(scene), follow=chase(camera), lines=streaks(camera)
   const racers=Array.from({length:7},(_,i)=>racer(scene,i))
+  const suits=[racers[0],racer(scene,0,1),racer(scene,0,2)]
   let runners, other, remainder, width=0, height=0
   const step=1/120
-  function reset() {
+  function reset(suit=0) {
+    width=0
+    // Trails and beams live outside the rider hierarchy.
+    for(const model of suits)model(null,null)
+    racers[0]=suits[suit]
     runners=Array.from({length:6},(_,i)=>newRunner(i))
     follow(runners[0],0)
     other=null
@@ -310,8 +324,9 @@ export function createRace(canvas) {
     dt=clamp(dt,0,.12)
     if(!p.finished) remainder+=dt
     while(remainder>=step && !p.finished) {
-      tick(p,step,input.hold,clamp(input.steer||0,-1,1))
-      for(let i=1;i<6;i++) bot(runners[i],step)
+      if(input.demo) bot(p,step)
+      else tick(p,step,input.hold,clamp(input.steer||0,-1,1))
+      if(!input.shift) for(let i=1;i<6;i++) bot(runners[i],step)
       remainder-=step
     }
     const packet=validate(remote)
@@ -324,17 +339,19 @@ export function createRace(canvas) {
       if(gap<7) guest={...other,x:other.x+2.65*clamp((7-gap)/5,0,1)}
     }
     follow(p,dt)
+    sky.clock.value=p.time
+    landmark.position(p.d)
     city.update(p.d,p.time)
-    track(p)
+    track(p,input.shift||LENGTH)
     lines(p)
     let place=1
     for(let i=0;i<7;i++) {
-      const q=i===6 ? packet : runners[i]
+      const q=input.shift&&i>0?null:i===6 ? packet : runners[i]
       racers[i](i===6 ? guest : q,p)
       if (q && i>0 && (q.finished ? !p.finished || q.time<p.time : q.d>p.d)) place++
     }
     renderer.render(scene,camera)
-    return {distance:p.d,speed:Math.round(3.6*Math.hypot(p.v,p.vy,p.vx)),rings:p.rings,
+    return {runners,guest,distance:p.d,speed:Math.round(3.6*Math.hypot(p.v,p.vy,p.vx)),rings:p.rings,
       place,total:other?7:6,time:p.time,finished:p.finished,rider:snapshot(p),
       boost:p.boost,grip:p.grip,stunned:!!p.stun}
   }
@@ -351,5 +368,5 @@ export function createRace(canvas) {
     for (const asset of assets) asset.dispose()
     renderer.dispose()
   }
-  return {reset,frame,dispose}
+  return {reset,frame,dispose,setLight,setCity}
 }

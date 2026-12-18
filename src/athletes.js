@@ -1,12 +1,8 @@
+import {kits} from './kits.js'
+
 // A local, right-facing skeleton. The hips are the root, the ground is y=0.
 // The front/back ordering of the limbs stays stable during the stride.
 const ink = '#0a1530', white = '#fffef1', gold = '#ffd536'
-const kits = [
-  ['#1479ff','#153eb7','#8fefff','#102b69',gold],
-  ['#ff422b','#b01635','#ffac70','#541832',gold],
-  ['#9ce637','#218958','#ebff87','#06474b','#fff9bb'],
-  ['#ffaf20','#d15a19','#ffed76','#522039','#fff4da']
-]
 // Skin, shade, hair, reflected light
 const roster = [
   ['#ffbf83','#cf7451','#10192c','#344869'],
@@ -45,7 +41,7 @@ function segment(c,x,y,X,Y,len) {
   local(c,x,y,atan2(x-X,Y-y)); c.scale(1,hypot(X-x,Y-y)/len)
 }
 
-function leg(c,skin,kit,x,y,X,Y,angle,near) {
+function leg(c,skin,kit,x,y,X,Y,angle,near,id,face) {
   const [tone,shade] = skin, [base,dark,lit,shorts,trim] = kit
   const dx=X-x,dy=Y-y,d=hypot(dx,dy)||1
   const bend = max(2,sqrt(max(0,19*19-d*d/4)))
@@ -64,10 +60,18 @@ function leg(c,skin,kit,x,y,X,Y,angle,near) {
   shape(c,'M-7 -3 Q0 -8 7 -4 L8.5 11.5 4 14 -8 14Z',shorts,ink,2.6)
   shape(c,'M-6 2 L-4 1 -3 12 -6 12Z',near?lit:base,null)
   shape(c,'M-3 1 L4 2 7 11Z',ink,null)
+  if(near){
+    local(c,1.4,10)
+    c.scale(face,1)
+    c.font='900 7.3px Arial, sans-serif'
+    c.textBaseline='middle';c.textAlign='center';c.fillStyle=white
+    c.fillText(kits[id].number,0,0,8)
+    c.restore()
+  }
   c.restore()
 
   local(c,X,Y,angle)
-  const boot = kit===kits[1]?'#fcfcff':gold
+  const boot=id<4?gold:'#fcfcff'
   shape(c,'M-5 -3 Q-1 0 3 -3 L7 0 Q15 1 13 5 L10 6 9 8 6 8 5 6 -1 6 -2 8 -5 8 -5 6 Q-8 4 -5 -3Z',ink,ink,1.8)
   shape(c,'M-5 -2 Q0 1 3 -2 L7 1 Q13 1 12 4 L-5 4Z',boot,null)
   shape(c,'M-4 1 L3 1 0 3 -4 3Z',dark,null)
@@ -75,15 +79,21 @@ function leg(c,skin,kit,x,y,X,Y,angle,near) {
   c.restore()
 }
 
-function arm(c,skin,kit,x,y,rot,elbow,near,keeper) {
+function arm(c,skin,kit,x,y,rot,elbow,near,keeper,id) {
   const [tone,shade] = skin, [base,dark,lit,,trim] = kit
   local(c,x,y,rot)
   // Upper arm and the elbow's shadow.
   line(c,0,2,0,14,ink,13)
   line(c,0,1,0,14,near?tone:shade,8.5)
-  shape(c,'M-6 -2 Q-1 -8 5 -3 L7 8 Q3 10 -7 9Z',near?base:dark,ink,2.4)
-  shape(c,'M-6 5 L5 5 6 7 -6 8Z',white,null)
-  if(near) shape(c,'M-5 3 Q-5 -4 1 -3 L-2 3Z',lit,null)
+  shape(c,'M-6 -2 Q-1 -8 5 -3 L7 8 Q3 10 -7 9Z',dark,ink,2.4)
+  if(id===4){
+    shape(c,'M-6 5 L5 5 6 8 -6 9Z',trim,null)
+    for(let j=-3;j<4;j+=3)line(c,j,-2,j-2,4,base,1)
+  }else{
+    shape(c,'M-6 5 L5 5 6 7 -6 8Z',trim,null)
+    if(id===2||id===7)shape(c,'M-5 0 L5 5 M5 0 L-5 5',null,base,2)
+    else shape(c,'M-5 -1 L3 -3 -3 5Z',near?lit:base,null)
+  }
   local(c,0,14,elbow)
   line(c,0,0,0,12,ink,12)
   line(c,0,0,0,12,near?tone:shade,8)
@@ -95,21 +105,55 @@ function arm(c,skin,kit,x,y,rot,elbow,near,keeper) {
   shape(c,'M-4.8 7 H4.8 V11 H-4.8Z',keeper?dark:trim,ink,1.4)
   c.restore(); c.restore()
 }
-function shirt(c,skin,kit,num,face) {
-  const [base,dark,lit,shorts,trim] = kit
+// Match-scale versions of the locker patterns. The small shorts number
+// identifies the athlete while the larger shirt number identifies the local.
+function shirt(c,skin,kit,id,face) {
+  const [base,dark,lit,shorts,trim]=kit
   shape(c,'M-13 -8 H13 L15 2 7 7 -12 5Z',shorts,ink,3)
   shape(c,'M-13 -27 Q-11 -32 -4 -32 H9 L15 -27 14 -10 16 -5 Q13 0 -15 -3 L-12 -9Z',base,ink,3)
   shape(c,'M-12 -27 L-4 -25 -6 -12 3 -15 -7 -7 12 -6 Q6 -2 -13 -4 L-10 -10Z',dark,null)
-  shape(c,'M11 -27 L13 -25 12 -11 10 -14Z',lit,null)
-  shape(c,'M-10 -28 L-7 -29 -8 -10 -11 -7Z',white,null)
-  shape(c,'M-3 -31 Q2 -19 10 -28 L7 -33Z',skin[1],white,2.5)
-  shape(c,'M-1 -24 L2 -21 -1 -19 -4 -22Z',trim,null)
-  shape(c,'M10 -24 L13 -24 12 -21 10 -20Z',white,null)
-  // Counter-mirror the number on left-facing players.
-  local(c,5,-14)
+  if(kits[id].visiting){
+    if(id===0)shape(c,'M14 -28 L-3 -15 3 -15 -9 -4 9 -17 4 -17Z',trim,null)
+    if(id===1)shape(c,'M-11 -26 L14 -16 14 -8 -12 -18Z',dark,trim,1.4)
+    if(id===2)shape(c,'M-9 -27 V-5 M11 -27 V-5',null,lit,3.4)
+    if(id===3)shape(c,'M-8 -28 V-21 L10 -10 V-4',null,trim,2.7)
+  }else switch(id){
+    case 0:
+      shape(c,'M-10 -29 L0 -16 -4 -18 11 -4 -1 -11 2 -10 -10 -21 -6 -20Z',trim,null)
+      shape(c,'M9 -30 L14 -27 12 -10 10 -14Z',lit,null)
+      break
+    case 1:
+      shape(c,'M-10 -25 L1 -21 13 -25 M-10 -11 L1 -7 13 -11',null,lit,2)
+      break
+    case 2: case 7:
+      shape(c,'M-6 -29 H-1 V-5 H-6Z M6 -29 H11 V-5 H6Z',dark,null)
+      shape(c,'M-10 -26 L3 -22 13 -26',null,trim,3)
+      break
+    case 3:
+      shape(c,'M-8 -19 L-2 -25 4 -19 -2 -13 Z M4 -19 L10 -25 14 -19 10 -13Z',lit,null)
+      shape(c,'M-12 -21 L14 -17 14 -8 -12 -12Z',dark,null)
+      break
+    case 4:
+      shape(c,'M-11 -15 L4 -12 14 -19 5 -10 14 -5 0 -9 -13 -4 -6 -10Z',dark,null)
+      shape(c,'M5 -23 L4 -26 6 -25 8 -28 9 -25 12 -26 11 -23 13 -23 9 -20 7 -20 3 -23Z',lit,white,1)
+      break
+    case 5:
+      shape(c,'M-11 -21 H14 V-10 H-11Z',white,null)
+      shape(c,'M-9 -22 H13 M-9 -9 H13',null,dark,1.4)
+      break
+    case 6:
+      shape(c,'M-11 -12 L14 -26 13 -19 -12 -5Z',dark,trim,1.5)
+      break
+  }
+  shape(c,'M-3 -31 Q2 -19 10 -28 L7 -33Z',skin[1],id===4?lit:trim,2.5)
+  local(c,3.3,-13.8)
   c.scale(face,1)
-  c.textBaseline='middle'; c.textAlign='center'; c.font='900 13px Arial, sans-serif'
-  c.fillStyle=white; c.fillText(String(num),0,.3)
+  c.textBaseline='middle';c.textAlign='center';c.font='16px Play, Impact, sans-serif'
+  c.lineWidth=2.7
+  c.strokeStyle=id===5?white:ink
+  c.fillStyle=id===5?dark:white
+  c.strokeText(kits[id].local,0,.4,18.4)
+  c.fillText(kits[id].local,0,.4,18.4)
   c.restore()
 }
 
@@ -216,7 +260,7 @@ function head(c,skin,id,sway,blink,stun,cheer,power) {
 
 export function drawPlayer(c,p,clock,cheer=false) {
   const id=p.id,face=p.face||1,keeper=id===3||id===7
-  const kit=kits[(keeper?2:0)+p.team], skin=roster[id]
+  const kit=kits[id].colors,skin=roster[id]
   const stun=p.stun>0&&!cheer, bike=p.bike>0&&!stun&&!cheer
   const kick=p.kick>0&&!bike&&!stun&&!cheer
   const charge=kick||bike||cheer||stun?0:clamp(p.charge||0)
@@ -261,7 +305,7 @@ export function drawPlayer(c,p,clock,cheer=false) {
       y=mix(y,near?15+bt*20:23,lift)
       angle+=lift*(near?.4:1.4)
     }
-    leg(c,skin,kit,hip,0,x,y,angle,near)
+    leg(c,skin,kit,hip,0,x,y,angle,near,id,face)
   }
   local(c,0,0,lean)
   function arms(near) {
@@ -273,10 +317,10 @@ export function drawPlayer(c,p,clock,cheer=false) {
     if(bike) {r=s*1.42;elbow=-.5}
     if(stun) {r=s*1.33;elbow=.83*s}
     if(cheer) {r=s*(2.12+.18*breath);elbow=s*.86}
-    arm(c,skin,kit,near?-11:11,-26,r,elbow,near,keeper)
+    arm(c,skin,kit,near?-11:11,-26,r,elbow,near,keeper,id)
   }
   arms(false)
-  shirt(c,skin,kit,[8,9,7,1,10,6,4,1][id],face)
+  shirt(c,skin,kit,id,face)
   arms(true)
   local(c,3,-51+breath*.42,-lean*.55+(stun?-.23:0)+(cheer?-.12:.05))
   head(c,skin,id,.17+sin(phase*2)*.15+run*.38,(clock+id*.61)%3.7<.085,stun,cheer,kick||bike||charge>.64)

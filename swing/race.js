@@ -1,20 +1,36 @@
-import {$,get,save,sound,icon,tool,toolbar,menu,room,panel,action,closePanel,touch} from '../src/shared.js'
+import {$,get,save,sound,tool,room,panel,action,closePanel,touch} from '../src/shared.js'
 import {LENGTH,gates} from './physics.js'
-import {createRace} from './game.js'
+import {createRace,createRenderer} from './game.js'
+import {rooftop} from './roof.js'
+import {jobStage} from './site.js'
+import {cities,liftState,assigned,shifts} from './jobs.js'
+import {setupLobby,config,chosenCrew,record,score,keyForJob} from './lobby.js'
+import {tutorial,needsTutorial} from './tutorial.js'
+import {courseMap} from './map.js'
 
 const home=$('#home'),game=$('#game'),canvas=$('#street')
 const strip=$('.strip'),callout=$('.callout'),meters=$('.meters'),progress=$('.progress span')
 const speed=$('.speed'),rings=$('.rings'),place=$('.position b'),total=$('.position span')
-const keys=new Set()
-let race,playing=false,paused=false,online=false,remote=null,last=0,transmit=0
+const work=$('#work'),dispatch=$('#dispatch'),skip=$('#skip'),align=$('.align')
+const target=$('.target'),cursor=$('.track i'),feedback=$('.feedback')
+const radar=courseMap($('#radar')),keys=new Set()
+const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+let renderer,stage,race,site,playing=false,paused=false,online=false,remote=null,last=0,transmit=0
 let countdown=0,notice=0,pointer=0,drag=0,origin=0,prev,waiting=false
-let ready=false,otherReady=false
+let ready=false,otherReady=false,job=null,demo=false,atSite=false,crew=''
+let detail=null,spin=0,previewAt=0,dx=0,dy=0,needsFrame=true
+let clock,phase,step,dropping,misses,errors,bonus,canDrop
 const format=t=>t.toFixed(2)+' s'
 const set=(el,v)=>{if(el.textContent!==String(v))el.textContent=v}
-const helper=touch?'Hold to swing · Drag to steer · Release to dive':'Hold Space to swing　·　← → Steer　·　Release to dive'
-function record(){
-  const best=Number(get('best',0))
-  $('.personal').textContent=best?'Personal best　'+format(best):'2 km  /  Rooftop race'
+const controls=touch?
+  '<span>Hold to swing</span><span>Lift on rise</span><span>Drag to steer</span>':
+  '<span>Hold <kbd>Space</kbd> to swing</span><span>Release on rise</span>'+
+  '<span><kbd>A</kbd><kbd>D</kbd> or <kbd>←</kbd><kbd>→</kbd> Steer</span><span><kbd>Esc</kbd> Pause</span>'
+
+function choose(){
+  stage?.setCity(config.city)
+  stage?.setLight(config.light)
+  needsFrame=true
 }
 function clear(){
   keys.clear();drag=pointer=0
@@ -26,34 +42,34 @@ function show(text,duration){
   if(text){void callout.offsetWidth;callout.classList.add('pop')}
 }
 function guide(done){
-  panel('How to race','<p>Race 2 km across the city. Beat five rivals and your own best time.</p>'+
-    '<p>Hold Space or press anywhere on the track to catch a line and chain swings. Release to dive.</p>'+
-    '<p>Steer with A and D, the arrow keys, or a sideways drag. Fly through gold rings to boost.</p>'+
-    '<small>Release on the upswing for a speed bonus. Hold again to catch the next tower.</small>'+action('done','Got it'),done,{done})
+  panel('Controls','<p>Hold Space or press the street to swing. Release to dive. Steer with A and D, the arrow keys or a sideways drag.</p>'+
+    '<p>Union jobs · Swing to the crew, then tap or press Space when the white line enters the green zone. Get all three drops right on the first try for three stars.</p>'+
+    '<p>Race · Beat five rivals over 2 km. Fly through gold rings and release on the upswing to boost.</p>'+
+    '<small>C changes cities, T changes light and V switches suits. M toggles sound. Esc pauses solo play.</small>'+action('done','Got it'),done,{done})
 }
 function leave(){
   link.close()
-  waiting=ready=otherReady=playing=paused=online=false
-  clear();remote=null;game.hidden=true;home.hidden=false
-  closePanel();record()
+  waiting=ready=otherReady=playing=paused=online=atSite=demo=false
+  clear();job=remote=null;game.hidden=true;home.hidden=false
+  closePanel();record();stage?.resize();needsFrame=true
 }
 function resume(){closePanel();paused=false;document.activeElement.blur();last=performance.now()}
 function pause(){
   if(!playing)return
-  if(waiting){leave();return}
+  if(waiting||demo){leave();return}
   clear();paused=!online
   panel(online?'Live race':'Paused',(online?'<p>The race continues while this menu is open.</p>':'')+
-    action('go','Resume')+action('help','Controls',true)+(!online?action('retry','Restart',true):'')+action('leave','Leave race',true),resume,
-    {go:resume,help:()=>guide(pause),...(!online?{retry:()=>start(false)}:{}),leave})
+    action('go','Resume')+action('help','Controls',true)+(!online?action('retry','Restart',true):'')+action('leave',job?'Leave job':'Leave race',true),resume,
+    {go:resume,help:()=>guide(pause),...(!online?{retry:()=>start(false,job,atSite)}:{}),leave})
 }
 function result(q){
-  playing=false
+  clear();playing=false
   const old=Number(get('best',0)),best=!old||q.time<old
   if(best)save('best',q.time)
   const rank=['','1st','2nd','3rd','4th','5th','6th','7th'][q.place]
   sound('finish')
   panel(q.place===1?'Victory!':rank+' place',
-    '<p>'+format(q.time)+'　·　'+q.rings+' / '+gates.length+' rings</p>'+
+    '<p class="finish">'+format(q.time)+'　·　'+q.rings+' / '+gates.length+' rings</p>'+
     '<p>'+(best?'New personal best!':'Best time　'+format(old))+'</p>'+
     (online?'<small>Your friend '+(remote?.finished?'finished in '+format(remote.time)+'.':'is still racing. Stay here to keep their connection open.')+'</small>':action('again','Race again'))+
     action('home','Main menu',!online),null,{...(!online?{again:()=>start(false)}:{}),home:leave})
@@ -63,18 +79,33 @@ function begin(){
   waiting=false;countdown=2.99;last=performance.now()
   show('3',1);sound('count')
 }
-function start(live){
+function start(live,assignment=null,direct=false,watch=false){
   waiting=false
   closePanel()
   document.activeElement.blur()
   home.hidden=true;game.hidden=false
   clear();remote=null;online=live
   playing=true;paused=false;transmit=0
-  strip.textContent=helper
+  job=assignment;demo=watch;crew=chosenCrew();atSite=false
+  game.classList.toggle('on-job',!!job)
+  dispatch.hidden=skip.hidden=!job
+  work.hidden=true;$('.racing').hidden=false
+  if(job){
+    set($('#dispatch b'),job.title)
+    set($('#dispatch span'),job.crew)
+  }
+  set($('.radar b'),cities[config.city])
+  set($('.crew-tag'),!job&&!demo&&crew?'Riding for '+crew:'')
+  strip.innerHTML=demo?(touch?'Tap to leave demo':'Esc to leave demo'):controls
+  if(online&&!touch)strip.lastElementChild.innerHTML='<kbd>Esc</kbd> Menu'
   try{
-    race??=createRace(canvas)
-    race.reset()
-    prev=race.frame(0)
+    if(!renderer)renderer=createRenderer(canvas)
+    if(direct){arrive(0);return}
+    race??=createRace(canvas,renderer)
+    race.setCity(config.city)
+    race.setLight(config.light)
+    race.reset(config.suit)
+    prev=race.frame(0,{shift:job?.distance})
   }catch(err){
     console.error(err)
     leave()
@@ -86,18 +117,102 @@ function start(live){
   if(online){
     waiting=true;link.send({ready:true})
     show('Get ready',15)
+  }else if(job||demo){
+    countdown=0;show(job?'Go!':'',.62)
   }else begin()
   last=performance.now()
 }
 function update(q){
+  const limit=job?.distance||LENGTH
   set(place,q.place);set(total,q.total)
-  progress.style.width=(100*q.distance/LENGTH)+'%'
-  set(meters,Math.floor(q.distance)+' / '+LENGTH+' m')
+  progress.style.width=(100*q.distance/limit)+'%'
+  set(meters,job?Math.ceil(Math.max(0,limit-q.distance))+' m to crew':Math.floor(q.distance)+' / '+LENGTH+' m')
   set(speed,q.speed+' km/h')
   set(rings,q.rings+' / '+gates.length)
+  radar(q,limit,job)
 }
+
+function arrive(ringsCollected){
+  clear();atSite=true;countdown=0
+  dispatch.hidden=skip.hidden=$('.racing').hidden=true
+  work.hidden=false
+  site??=jobStage(renderer)
+  site.open(job,config.suit,config.light)
+  set($('.task b'),job.title)
+  set($('.task span'),job.crew)
+  $('.hint').innerHTML=touch?'Tap when the line is in green':'<kbd>Space</kbd> or click in green · <kbd>Esc</kbd> Pause'
+  bonus=ringsCollected
+  phase=step=clock=errors=misses=dropping=0
+  align.disabled=false
+  drawLift(0)
+  last=performance.now()
+}
+function drop(){
+  if(!playing||!atSite||paused||dropping||step===3)return
+  if(canDrop){
+    dropping=.78
+    set(feedback,'On target!')
+    sound('ring')
+  }else{
+    misses++;errors++
+    phase=0
+    sound('bump');drawLift(0)
+  }
+}
+function finishJob(){
+  playing=false
+  const stars=Math.max(1,3-errors)
+  save(keyForJob(job.index),Math.max(score(job.index),stars))
+  const next=Array.from({length:shifts.length},(_,i)=>(job.index+1+i)%shifts.length).find(i=>!score(i))
+  const outcome={hvac:'The air is flowing.',steel:'All three beams are in place.',roof:'The roof is covered.',transit:'The bus is back on its route.'}
+  panel('Job complete','<p class="crew finish">'+'★'.repeat(stars)+'☆'.repeat(3-stars)+'　'+cities[job.city]+'</p>'+
+    '<p>'+outcome[job.kind]+'</p><small>'+job.crew+'</small>'+
+    (crew?'<p id="credit"></p>':'')+
+    (next===undefined?'<p>All four jobs in this city are complete.</p>':action('next','Next job'))+
+    action('again','Try again',true)+action('home','Main menu',true),leave,
+    {again:()=>start(false,job,true),home:leave,...(next===undefined?{}:{next:()=>{leave();lobby.brief(assigned(config.city,next))}})})
+  if(crew)set($('#credit'),'Riding for '+crew)
+}
+function drawLift(dt){
+  clock+=dt;phase+=dt
+  if(step===3){
+    site.draw(clock,3)
+    if(phase>=2.12)finishJob()
+    return
+  }
+  if(dropping){
+    dropping=Math.max(0,dropping-dt)
+    site.draw(clock,step+1-dropping/.78)
+    if(!dropping){
+      phase=misses=0;step++;canDrop=false
+      if(step===3){
+        align.disabled=true
+        set(feedback,'Job complete!')
+        set($('.hint'),job.crew)
+        sound('finish')
+      }
+    }
+    return
+  }
+  const s=liftState(job,step,phase,misses,bonus)
+  canDrop=s.hit
+  cursor.style.left=(s.pos*100)+'%'
+  target.style.left=((s.target-s.radius)*100)+'%'
+  target.style.width=(s.radius*200)+'%'
+  set(feedback,misses&&phase<.68?'Missed · Try again':'Place '+job.cargo+' '+(step+1)+' / 3')
+  site.draw(clock,step)
+}
+
 function render(now){
   requestAnimationFrame(render)
+  if(!home.hidden){
+    if(stage&&(needsFrame||(!reduced.matches&&!$('dialog').open&&now-previewAt>=32))){
+      previewAt=now;needsFrame=false
+      if(detail!==null)spin+=(detail-spin)*(reduced.matches?1:.245)
+      stage.draw(reduced.matches?0:now*.001,config.suit,reduced.matches?0:dx,reduced.matches?0:dy,detail===null?null:spin)
+    }
+    return
+  }
   if(!playing||paused)return
   if(waiting){
     if(now-last>15000){
@@ -108,6 +223,7 @@ function render(now){
   }
   const dt=Math.min(.10,Math.max(0,(now-last)/1000))
   last=now
+  if(atSite){drawLift(dt);return}
   if(notice>0&&(notice-=dt)<=0)show('',0)
   if(countdown>0){
     const sec=Math.ceil(countdown)
@@ -119,25 +235,27 @@ function render(now){
   }
   const held=pointer!==0||keys.has('Space')
   const steer=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))
-  const q=race.frame(countdown?0:dt,{hold:held,steer:steer||drag},remote)
+  const q=race.frame(countdown?0:dt,{hold:held,steer:steer||drag,demo,shift:job?.distance},remote)
+  if(job&&q.distance>=job.distance){arrive(q.rings);return}
   if(online&&(now-transmit>32||q.finished)){
     link.send(q.rider);transmit=now
   }
   if(q.stunned&&!prev.stunned){
     sound('bump');show('Hold to swing!',.8)
-  }else if(q.rings>prev.rings){sound('ring');show('Boost!',.38)}
+  }else if(q.rings>prev.rings){sound('ring');show(job?'+1 assist':'Boost!',.38)}
   else if(q.boost>prev.boost){sound('burst');show('Trick boost!',.48)}
   else if(q.grip&&!prev.grip)sound('burst')
-  set(strip,q.time<5?helper:q.time<9?'Fly through rings to boost':q.stunned?'Keep holding to catch a new line':'')
   update(q);prev=q
-  if(q.finished)result(q)
+  if(q.finished){if(demo)leave();else result(q)}
 }
-toolbar();menu();record()
-tool($('.hud-tools'),'pause','Race menu',pause)
-$('.help').innerHTML=icon('help')+' How to play'
-$('.help').onclick=()=>guide(closePanel)
-$('#solo').onclick=()=>start(false)
-$('#online').onclick=()=>link.lobby()
+
+try{
+  renderer=createRenderer(canvas)
+  stage=rooftop(renderer)
+}catch(error){
+  console.warn('Rooftop preview unavailable',error)
+  document.body.classList.add('fallback')
+}
 const link=room(()=>start(true),packet=>{
   if(!online||!packet)return
   if(packet.ready===true){
@@ -145,27 +263,74 @@ const link=room(()=>start(true),packet=>{
   }else if(Number.isFinite(packet.time)&&typeof packet.finished==='boolean'){
     remote=packet
     if(!playing&&packet.finished&&$('dialog small')){
-      $('dialog small').textContent='Your friend finished in '+format(packet.time)+'.'
+      $('dialog small').textContent='Your friend finished in '+format(remote.time)+'.'
     }
   }
 },leave)
+// Only gate launches from the menu. Restarts and room handshakes go straight through.
+function launch(live,assignment,direct,watch){
+  if(live||direct||watch||!needsTutorial())return start(live,assignment,direct,watch)
+  tutorial(()=>start(false,assignment),assignment?()=>lobby.brief(assignment):closePanel,
+    assignment?'Swing to site':'Start race')
+}
+$('#tutorial').onclick=()=>tutorial(closePanel,closePanel)
+const lobby=setupLobby({choose,start:launch,invite:()=>link.lobby(),help:()=>guide(closePanel)})
+function inspect(view){
+  const closed=view===null
+  detail=view
+  if(closed)spin=0
+  home.classList.toggle('inspecting',!closed)
+  $('#gear').hidden=closed
+  for(const el of home.children)if(el.id!=='gear')el.inert=!closed
+  $('#front').setAttribute('aria-pressed',String(view===0))
+  $('#backside').setAttribute('aria-pressed',String(view===Math.PI))
+  set($('#gear p'),view?'The tonal seal frames the Toronto skyline with sheet metal and roofing tools.':'Grey fleece with a stand collar, white Local 30 lettering, a vertical chest pocket and two angled pockets.')
+  if(closed)$('#inspect').focus({preventScroll:true})
+  else if(view===0)$('#front').focus({preventScroll:true})
+  else $('#backside').focus({preventScroll:true})
+  needsFrame=true
+}
+$('#inspect').onclick=()=>inspect(0)
+$('#front').onclick=()=>inspect(0)
+$('#backside').onclick=()=>inspect(Math.PI)
+$('#return').onclick=()=>inspect(null)
+addEventListener('load',()=>{needsFrame=true})
+tool($('.hud-tools'),'pause','Pause or leave',pause)
+skip.onclick=()=>arrive(prev.rings)
+align.onclick=drop
 canvas.onpointerdown=e=>{
-  if(pointer)return
+  if(pointer||!playing||paused||$('dialog').open)return
+  if(demo){leave();return}
+  if(atSite){drop();return}
   e.preventDefault();pointer=e.pointerId;origin=e.clientX
   canvas.setPointerCapture(pointer)
 }
 canvas.onpointermove=e=>{
-  if(e.pointerId===pointer)drag=Math.max(-1,Math.min(1,(e.clientX-origin)/(Math.min(innerWidth,750)*.19)))
+  if(pointer&&e.pointerId===pointer)drag=Math.max(-1,Math.min(1,(e.clientX-origin)/(Math.min(innerWidth,750)*.19)))
 }
 canvas.onlostpointercapture=e=>{if(e.pointerId===pointer)pointer=drag=0}
 canvas.oncontextmenu=e=>e.preventDefault()
+home.onpointermove=e=>{
+  dx=e.clientX/innerWidth-.5;dy=e.clientY/innerHeight-.5
+}
+// A button focused by showModal can take over a held gameplay key. Swallow
+// both halves of Space on results, including keyup after the last auto-repeat.
+// Tab, fresh Enter, pointer clicks and assistive button activation stay native.
+function guardResult(e){
+  if(!$('dialog[open] .finish'))return
+  if(e.code==='Space'||e.key===' '||(e.key==='Enter'&&e.repeat))e.preventDefault()
+}
+addEventListener('keydown',guardResult,true)
+addEventListener('keyup',guardResult,true)
 addEventListener('keydown',e=>{
   if(!playing||$('dialog').open||e.ctrlKey||e.metaKey||e.altKey)return
   if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();if(!e.repeat)pause();return}
+  if(atSite&&e.code==='Space'){e.preventDefault();if(!e.repeat)drop();return}
   if(['ArrowLeft','ArrowRight','KeyA','KeyD','Space'].includes(e.code)){
     e.preventDefault();keys.add(e.code)
   }
 })
+addEventListener('resize',()=>{needsFrame=true})
 addEventListener('keyup',e=>keys.delete(e.code))
 addEventListener('blur',()=>{clear();if(!online&&playing&&!$('dialog').open)pause()})
 addEventListener('pagehide',()=>link.close())

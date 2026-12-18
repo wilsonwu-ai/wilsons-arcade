@@ -1,3 +1,4 @@
+import { kits } from './kits.js'
 import { drawPlayer } from './athletes.js'
 
 const { PI, sin, cos, min, max, hypot, abs } = Math
@@ -223,10 +224,82 @@ function marker(c,p,x,y,playerHeight,t,secondary,lift) {
   c.restore()
 }
 
+// Paint the tower and fabric rail banners once per lineup and lighting scheme. They
+// use the same pan as the skyline so the ties stay on their fence posts.
+function rooftop(night){
+  const layer=document.createElement('canvas')
+  layer.width=2475;layer.height=420
+  const c=layer.getContext('2d')
+  c.scale(1.5,1.5)
+  c.save()
+  c.translate(526,15);c.scale(.94,.9)
+  c.globalAlpha=night?.92:.83
+  const bright=night?'#54609f':'#ffe6ae'
+  const shadow=night?'#181a42':'#486496'
+  const edge=night?'#0f163e':'#627d9e'
+  const light=night?'#ff6085':'#c4574a'
+  path(c,[[-12,157],[-3,89],[3,89],[12,157]],shadow,edge,.9)
+  path(c,[[0,89],[3,89],[12,157],[6,157]],bright)
+  path(c,[[-6,157],[-1,95],[2,157]],night?'#34477d':'#9cacbf')
+  path(c,[[-3,93],[-19,83],[-16,75],[-6,71],[-3,67],[-2,52],[2,52],[3,67],[6,71],[16,75],[19,83],[3,93]],shadow,edge,1.3)
+  path(c,[[-18,80],[18,80],[17,83],[-17,83]],light)
+  path(c,[[-15,75],[15,75],[16,77],[-16,77]],bright)
+  path(c,[[4,70],[17,76],[18,82],[7,88]],'#ffe3b138')
+  path(c,[[0,55],[0,17]],null,edge,2.5)
+  path(c,[[0,17],[0,23],[0,31]],null,light,1.6)
+  oval(c,0,52,5.5,3,bright,shadow,1.3)
+  oval(c,0,17,1.9,1.9,light)
+  if(night){
+    c.fillStyle=fade(c.createRadialGradient(0,82,1,0,82,26),[0,'#fe2e7272'],[1,'#fe2e7200'])
+    c.fillRect(-30,52,60,60)
+  }
+  // Foreground brickwork hides the foot of the tower.
+  for(let i=-2;i<=2;i++){
+    const y=156-(i+3)%3*3
+    c.fillStyle=night?'#222452':'#577196'
+    c.fillRect(i*9-4.5,y,9,9)
+    c.fillStyle=bright;c.fillRect(i*9-4.5,y,9,1.5)
+  }
+  c.restore()
+  const order=[3,2,1,0,4,5,6,7]
+  order.forEach((id,i)=>{
+    const {badge,local,colors}=kits[id]
+    const name=id===4?'LOCAL 30':badge+' '+local
+    const side=id<4?'#1646a6':'#a81027'
+    c.save();c.translate(825+(i-3.5)*214,241)
+    if(i===0||i===7){
+      c.translate(i===0?24:-24,0)
+      c.scale(.76,1)
+    }
+    c.fillStyle='#00153194';c.fillRect(-96,-20,198,51)
+    c.fillStyle=fade(c.createLinearGradient(-97,0,97,0),[0,side],[.52,colors[0]],[1,side])
+    c.fillRect(-98,-23,196,46)
+    for(const s of [-1,1]){
+      c.save();c.scale(s,1)
+      for(const x of [75,84]){
+        path(c,[[x-4,-23],[x+1,-23],[x+6,23],[x+1,23]],paper)
+      }
+      for(const y of [-18,18])oval(c,93,y,1.8,1.8,ink,'#dae4ff',.8)
+      c.restore()
+    }
+    for(const y of [-20,19]){
+      c.fillStyle='#ffffff80';c.fillRect(-98,y,196,1)
+    }
+    c.font='31px Play, Impact, sans-serif';c.textAlign='center';c.textBaseline='middle'
+    c.fillStyle='#07123189';c.fillText(name,1,4,135)
+    c.fillStyle=paper;c.fillText(name,0,2,135)
+    c.fillStyle=fade(c.createLinearGradient(0,-23,0,23),[0,'#ffffff22'],[.3,'#ffffff00'],[1,'#0a12313b'])
+    c.fillRect(-98,-23,196,46)
+    c.restore()
+  })
+  return layer
+}
+
 export function createPitch(canvas) {
   const c=canvas.getContext('2d',{alpha:false})
   const skyline=[load('city.webp'),load('night.webp')]
-  const fields=[]
+  const fields=[],banners=[]
+  let bannerKits=kits
   let w=0,h=0,dpr=1,cam=600,clock=0,angle=0,shake=0,extraWidth=0
   let particles=[],trail=[],bursts=[],pulses=[]
   const stride=Array(8).fill(0)
@@ -315,6 +388,9 @@ export function createPitch(canvas) {
     const pan=(cam-600)/950
     const skyX=center-sw*.5-clamp(pan,-.5,.5)*(sw-w)*.77
     if(sky.naturalWidth) c.drawImage(sky,skyX,horizon-sh,sw,sh+1)
+    if(bannerKits!==kits){banners.length=0;bannerKits=kits}
+    if(!banners[n])banners[n]=rooftop(night)
+    c.drawImage(banners[n],skyX,horizon-sh,sw,sh+1)
     if(!fields[n]) fields[n]=paintTurf(night)
     c.fillStyle=night?'#0a2941':'#105a41'
     c.fillRect(-8,horizon,w+16,h-horizon+8)
@@ -332,17 +408,29 @@ export function createPitch(canvas) {
       const [x,y]=point(side*1200,0), u=scale*.77
       path(c,[[x,y],[x,y-58*u]],null,ink,3*u)
       path(c,[[x,y],[x,y-58*u]],null,paper,1.5*u)
-      path(c,[[x,y-58*u],[x+(side?-20:20)*u,y-(52+sin(clock*5))*u],[x,y-45*u]],
-        side?'#f43c31':'#1372ed',ink,u)
+      c.save();c.translate(x,y-58*u);c.scale(u,u)
+      const offset=sin(clock*4+side)*1.5, left=side?-48:0
+      path(c,[[left,0],[left+48,offset],[left+48,19+offset],[left,19]],side?'#d41932':'#0259da',ink,1.5)
+      c.fillStyle=paper;c.font='14px Play, Impact, sans-serif';c.textAlign='center'
+      c.fillText(side?'RIVETS':'BOLTS',left+24,14+offset*.5,42)
+      c.restore()
       if(abs(x-center)<w*.92) {
         const h=m.phase==='goal'&&m.scorer!==side ? max(0,(m.goalTimer||0)-1.2)*42 : 0
         drawGoal(c,point,side,false,h)
       }
     }
 
+    if(m.lesson && b.owner===0){
+      // Project the tutorial cue onto the turf, clear of the ball and name tag.
+      for(let i=0;i<3;i++){
+        const x=me.x+76+i*25
+        const arrow=[[0,-22],[13,-22],[29,0],[13,22],[0,22],[16,0]]
+        path(c,arrow.map(([dx,dy])=>point(x+dx,me.y+dy)),gold,ink,1.5)
+      }
+    }
     const players=m.players.filter(p=>!p.hidden).sort((a,b)=>a.y-b.y)
     const active=p=>m.active[p.team]===p.id&&(local||p.team===team)
-    const size=y=>max(.30,.63*scale*depth(y))
+    const size=y=>max(.30,.68*scale*depth(y))
     for(const p of players) {
       const [x,y]=point(p.x,p.y), k=size(p.y)
       c.save(); c.translate(x,y); c.scale(k,k)

@@ -410,3 +410,29 @@ export class Match {
     this.emit('over',this.ball,this.score[0] > this.score[1] ? 0 : 1)
   }
 }
+
+// Keep the match physics, but limit inputs to each drill so a held direction
+// can't carry Wilson past the goal while the player reads the next prompt.
+export class Warmup extends Match {
+  constructor() {
+    super('practice')
+    for (const p of this.players) p.hidden = p.id !== 0
+    this.lesson = 'move'
+  }
+
+  step(dt, [input = {}] = []) {
+    if (this.phase === 'goal') {
+      this.goalTimer -= dt
+      return
+    }
+    const p = this.players[0]
+    const drill = {x:0, y:0}
+    if (this.lesson === 'move') drill.x = Math.max(0, input.x || 0)
+    if (this.lesson === 'dash') drill.burst = input.burst
+    if (this.lesson === 'shoot') drill.shoot = input.shoot
+    super.step(dt, [drill])
+    if (this.lesson === 'move' && p.x >= 680) this.lesson = 'dash'
+    if (this.lesson === 'dash' && p.burst) this.lesson = 'shoot'
+    if (this.phase === 'goal') this.lesson = 'done'
+  }
+}

@@ -1,5 +1,6 @@
 import {$,get,save,sound,icon,tool,toolbar,menu,room,panel,action,closePanel,touch} from './shared.js'
-import {Match} from './sim.js'
+import {Match,Warmup} from './sim.js'
+import {setupKits,locker,showRoster} from './locker.js'
 import {createPitch} from './pitch.js'
 
 const game=$('#game'),home=$('#home'),hud=$('.hud-tools'),strip=$('.strip'),pad=$('.pad')
@@ -12,6 +13,16 @@ const bindings=[
   ['KeyA','KeyD','KeyW','KeyS','KeyF','KeyG','KeyH','KeyT','ShiftLeft','KeyQ'],
   ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','KeyK','KeyL','KeyJ','KeyI','Enter','KeyO']
 ]
+const labels=['Move','Pass / Press','Shoot','Lob','Through','Dash','Swap']
+function keys(index){
+  const codes=bindings[index]
+  return [index===1?'WASD':'Arrows',...codes.slice(4).map(s=>s.replace(/^Key/,'').replace('ShiftLeft','L Shift'))]
+}
+function legend(index,team=''){
+  const names=keys(index)
+  const actions=labels.map((label,i)=>'<span><kbd>'+names[i]+'</kbd> '+label+'</span>')
+  return '<div>'+(team?'<b>'+team+'</b>':'')+actions.join('')+'</div>'
+}
 const held=new Set(),taps=new Set()
 const stick=$('.stick'),nub=$('.stick i'),pos={x:0,y:0}
 let match,mode,paused=false,guest=false,online=false,clock=0,acc=0,last=0,lastSent=0
@@ -49,10 +60,13 @@ function cleanInput(msg){
 toolbar()
 tool($('.tools'),'settings','Match settings',()=>settings(closePanel))
 menu()
+setupKits()
 const pauseBtn=tool(hud,'pause','Pause match',pause)
 $('.help').innerHTML=icon('help')+' How to play'
 $('.help').onclick=()=>guide(closePanel)
-$('#solo').onclick=()=>start('cpu')
+let learned=get('cup.tutorial')==='done'
+$('#solo').onclick=()=>start(learned?'cpu':'tutorial')
+$('#skip-tutorial').onclick=kickOff
 $('#practice').onclick=()=>start('practice')
 $('#local').onclick=()=>guide(closePanel,true)
 $('#online').onclick=()=>network.lobby()
@@ -60,16 +74,55 @@ const network=room(join=>start('online',join),receive,()=>leave())
 if(touch)document.body.classList.add('touch')
 
 function guide(back,local=false){
-  const rows=local?[
-    ['Local 2P','Bolts','Blaze'],['Move','W A S D','Arrows'],['Pass / Press','F','K'],['Shoot','G','L'],
-    ['Lob','H','J'],['Through','T','I'],['Dash','L Shift','Enter'],['Swap','Q','O']
-  ]:[['Move','Arrows'],['Pass / Press','S'],['Shoot','D'],['Lob','A'],['Through','W'],['Dash','Space'],['Swap','C']]
+  const solo=keys(0),blue=keys(1),red=keys(2)
+  const rows=labels.map((label,i)=>local?[label,blue[i],red[i]]:[label,solo[i]])
+  if(local)rows.unshift(['Local 2P','Bolts','Rivets'])
+  const tutorial=!match&&!local
   panel(local?'Local 2P':'How to play',
-    '<p>'+(local?'Share a keyboard. Bolts attack right and Blaze attack left.':guest?'You play for Blaze. Attack left. Hold Pass to press and get the ball back.':'Wilson starts with the ball. Attack right. Score three first or lead after 90 seconds. Ties go to golden goal.')+'</p>'+
+    (tutorial?action('learn','Play tutorial'):'')+
+    '<p>'+(local?'Share a keyboard. Bolts attack right and Rivets attack left.':guest?'You play for Rivets. Attack left. Hold Pass to press and get the ball back.':'Wilson starts with the ball. Attack right. Score three first or lead after 90 seconds. Ties go to golden goal.')+'</p>'+
     (touch&&!local?'<p>Use the stick to move. Aim your passes and shots by steering. Tap Swap to change defenders.</p>':rows.map(row=>'<div class="keys">'+row.map(s=>'<span>'+s+'</span>').join('')+'</div>').join(''))+
     '<p>Hold Shoot to charge, then release. For a bicycle kick, lob to a teammate and hold Shoot while the ball is in the air.</p>'+
-    '<small>Hold Pass to chase and tackle. Dash uses energy. '+(local?'Both players need a keyboard.':'V changes the view. N changes the lights.')+'</small>'+
-    action('done',local&&!match?'Kick off':'Got it'),back,{done:local&&!match?()=>start('local'):back})
+    '<small>Hold '+(touch&&!local?'Press':'Pass')+' to chase and tackle. Dash uses energy.'+
+    (local?' Both players need a keyboard.':touch?'':' V changes the view. N changes the lights.')+'</small>'+
+    action('done',local&&!match?'Kick off':'Got it',tutorial),back,{
+      ...(tutorial?{learn:()=>start('tutorial')}:{}),done:local&&!match?()=>start('local'):back})
+}
+
+const warmup=$('#warmup')
+const drills={
+  move:['1 / 3','Dribble','Hold <kbd>→</kbd> to move right.','Push the stick to the right.'],
+  dash:['2 / 3','Dash','Tap <kbd>Space</kbd> for a burst of speed.','Tap Dash to sprint ahead.'],
+  shoot:['3 / 3','Shoot','Hold <kbd>D</kbd> to charge. Release to shoot.','Hold Shoot to charge, then let go.'],
+  done:['3 / 3','Goal!','You’re ready for kickoff.','You’re ready for kickoff.']
+}
+function coach(){
+  const step=match.lesson
+  if(game.dataset.lesson===step)return
+  game.dataset.lesson=step
+  const [count,title,keyboard,phone]=drills[step]
+  $('.drill span').textContent='Tutorial  '+count
+  $('.drill strong').textContent=title
+  $('.coach p').innerHTML=touch?phone:keyboard
+  if(step==='done')markLearned()
+  else if(step!=='move')sound('tick')
+}
+function markLearned(){
+  learned=true
+  save('cup.tutorial','done')
+}
+function kickOff(){
+  markLearned()
+  start('cpu')
+}
+function ready(){
+  paused=true
+  clearInputs()
+  const pass=touch?'Pass':'S',press=touch?'Press':'S'
+  panel('Ready to play?', '<p>You’re the blue Bolts. Attack right. Score three goals or lead after 90 seconds.</p>'+
+    '<p>Tap <kbd>'+pass+'</kbd> to pass. When the other team has the ball, hold <kbd>'+press+'</kbd> to chase it down.</p>'+
+    action('play','Start match')+action('again','Replay tutorial',true)+action('quit','Main menu',true),leave,
+    {play:kickOff,again:()=>start('tutorial'),quit:leave})
 }
 function settings(back){
   const choice=(label,id,items,value)=>'<label>'+label+'<select id="'+id+'">'+items.map(([v,t])=>'<option value="'+v+'" '+(value===v?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'
@@ -87,20 +140,24 @@ function start(kind,second=false){
   document.activeElement.blur()
   mode=kind;online=kind==='online';guest=second;paused=false
   options.team=+guest;options.local=kind==='local'
-  match=new Match(online?'local':kind,difficulty)
+  const learning=kind==='tutorial'
+  match=learning?new Warmup():new Match(online?'local':kind,difficulty)
   match.events.length=0
   pitch.reset();clearInputs()
-  acc=lastSent=0;clock=online?2.9:kind==='practice'?0:1.85
+  acc=lastSent=0;clock=online?2.9:learning||kind==='practice'?0:1.85
   pending=[];remote={};queue=[]
   game.hidden=false;home.hidden=true
+  delete game.dataset.lesson
+  warmup.hidden=!learning
   pad.hidden=!touch||options.local
   strip.hidden=!pad.hidden
-  pauseBtn.title=online?'Match menu':'Pause match'
+  pauseBtn.title=online?'Match menu':learning?'Pause tutorial':'Pause match'
   pauseBtn.setAttribute('aria-label',pauseBtn.title)
-  strip.innerHTML=options.local?
-    '<span>Bolts　<kbd>WASD</kbd> Move　<kbd>F</kbd> Pass　<kbd>G</kbd> Shoot</span><span>Blaze　<kbd>Arrows</kbd> Move　<kbd>K</kbd> Pass　<kbd>L</kbd> Shoot</span>':
-    '<span><kbd>Arrows</kbd> Move</span><span><kbd>S</kbd> Pass / Press</span><span><kbd>D</kbd> Shoot</span><span><kbd>A</kbd> Lob</span><span><kbd>W</kbd> Through</span><span><kbd>Space</kbd> Dash</span><span><kbd>C</kbd> Swap</span>'
-  show(clock?(guest?'Blaze · Attack left':'Bolts · Attack right'):'Free practice',1.05)
+  strip.innerHTML=learning?
+    '<div><span><kbd>→</kbd> Dribble</span><span><kbd>Space</kbd> Dash</span><span><kbd>D</kbd> Shoot</span></div>':
+    options.local?legend(1,'Bolts')+legend(2,'Rivets'):legend(0)
+  if(learning)coach()
+  show(learning?'':clock?(guest?'Rivets · Attack left':'Bolts · Attack right'):'Free practice',1.05)
   sound('start')
   last=performance.now()
 }
@@ -113,15 +170,21 @@ function pause(){
   if(!match||match.phase==='over')return
   paused=!online
   clearInputs()
+  if(mode==='tutorial'){
+    if(match.lesson==='done')return ready()
+    return panel('Tutorial',action('play','Resume')+action('again','Restart tutorial',true)+
+      action('skip','Skip to match',true)+action('quit','Main menu',true),resume,
+      {play:resume,again:()=>start('tutorial'),skip:kickOff,quit:leave})
+  }
   panel(online?'Live match':'Paused',(online?'<p>Play continues while the menu is open.</p>':'')+
-    action('play','Resume')+action('controls','Controls',true)+action('options','Settings',true)+
+    action('play','Resume')+action('controls','Controls',true)+action('options','Settings',true)+action('kits','Union kits',true)+
     (!online?action('again','Restart',true):'')+action('quit','Leave match',true),resume,
-    {play:resume,controls:()=>guide(pause,options.local),options:()=>settings(pause),...(!online?{again:()=>start(mode)}:{}),quit:leave})
+    {play:resume,controls:()=>guide(pause,options.local),options:()=>settings(pause),kits:()=>locker(pause),...(!online?{again:()=>start(mode)}:{}),quit:leave})
 }
 function results(){
   const win=match.score[0]>match.score[1]?0:1
-  const title=options.local?(win?'Blaze win':'Bolts win'):win===options.team?'Victory!':'Defeat'
-  const line='Bolts &nbsp; '+match.score[0]+' &nbsp;–&nbsp; '+match.score[1]+' &nbsp; Blaze'
+  const title=options.local?(win?'Rivets win':'Bolts win'):win===options.team?'Victory!':'Defeat'
+  const line='Bolts &nbsp; '+match.score[0]+' &nbsp;–&nbsp; '+match.score[1]+' &nbsp; Rivets'
   panel(title,'<p>'+line+'</p>'+(!online?action('again','Rematch'):'')+action('quit','Main menu',!online),null,
     {...(!online?{again:()=>start(mode)}:{}),quit:leave})
   clearInputs()
@@ -129,12 +192,18 @@ function results(){
 function effects(events){
   for(const e of events){
     pitch.effect(e);sound(e.type)
-    if(e.type==='goal')show((e.team?'Blaze':'Bolts')+' score!',1.55)
+    if(e.type==='goal'&&mode!=='tutorial')show((e.team?'Rivets':'Bolts')+' score!',1.55)
     if(e.type==='sudden')show('Golden goal',1.35)
     if(e.type==='bike')show('Bicycle kick!',.55)
   }
 }
 function scoreboard(){
+  if(mode==='tutorial'){
+    coach()
+    if(match.lesson==='done'&&match.goalTimer<.65)ready()
+    return
+  }
+  showRoster(match.active,options.team,options.local)
   const n=Math.ceil(match.time)
   setText(scores[0],match.score[0]);setText(scores[1],match.score[1])
   setText(timer,mode==='practice'?'∞':match.sudden?'GOLD':Math.floor(n/60)+':'+String(n%60).padStart(2,'0'))
@@ -210,6 +279,7 @@ function loop(now){
 }
 requestAnimationFrame(loop)
 addEventListener('keydown',e=>{
+  if(match&&$('dialog').open&&e.repeat&&['Space','Enter'].includes(e.code))e.preventDefault()
   if(!match||$('dialog').open||e.ctrlKey||e.metaKey||e.altKey)return
   if(!e.repeat){
     if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();pause();return}

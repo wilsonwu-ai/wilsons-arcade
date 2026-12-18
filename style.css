@@ -36,6 +36,7 @@ header .tool{box-shadow:none;background:#182644}
 .choice{position:absolute;z-index:1;bottom:7.7%;left:42%;transform:translateX(-50%);color:white;display:grid;justify-items:center;gap:clamp(18px,3.4vh,42px)}
 .swing .choice{left:51%}
 .choice h2{font-size:min(8.3vw,14vh);letter-spacing:-.025em;transform:rotate(-4deg) skew(-4deg);-webkit-text-stroke:.092em var(--navy);paint-order:stroke fill;text-shadow:.018em .061em 0 #0d1840,.028em .086em 0 var(--accent);filter:drop-shadow(0 .02em 0 #030d24);padding:0 .12em .12em}
+.choice small{position:absolute;bottom:100%;left:50%;transform:translateX(-50%) skew(-8deg);white-space:nowrap;font-size:clamp(13px,min(1.53vw,2.6vh),32px);letter-spacing:.065em;background:var(--navy);color:var(--accent);-webkit-text-stroke:0;text-shadow:none;box-shadow:-.19em 0 var(--accent);padding:.24em .66em .3em}
 .play,.action{position:relative;display:flex;align-items:center;justify-content:center;gap:.48em;color:var(--navy);background:var(--accent);transform:skew(-12deg);font-size:clamp(21px,3.4vmin,44px);padding:.4em 1.3em .45em;box-shadow:0 .15em 0 #05102d;transition:transform .2s,box-shadow .2s}
 .play{min-width:6.6em}
 .arrows{display:inline-block;width:1.05em;aspect-ratio:108 / 80;background-image:url(./assets/strike.png);background-size:3200% 100%;mix-blend-mode:multiply;animation:dash 1.067s steps(32,end) infinite;transform:skew(12deg)}
@@ -56,6 +57,7 @@ header .tool{box-shadow:none;background:#182644}
   .choice,.swing .choice{width:100%;left:50%;bottom:9%;display:flex;justify-content:space-between;padding:0 7.4%;gap:4px}
   .soccer .choice{bottom:14%}
   .choice h2{font-size:min(10.9vw,8dvh)}
+  .choice small{font-size:min(3.36vw,2.24dvh);left:.55em;transform:skew(-8deg)}
   .play{font-size:clamp(18px,4vw,28px);min-width:5.1em;padding:.42em .7em}
   .split{clip-path:polygon(0 52.4%,100% 46.45%,100% 47.45%,0 53.4%)}
   .bolt{top:50%;width:min(14vw,8dvh)}
