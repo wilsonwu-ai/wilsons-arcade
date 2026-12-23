@@ -8,7 +8,7 @@ button,a{cursor:pointer;touch-action:manipulation;color:inherit;text-decoration:
 button:hover,a:hover{color:var(--accent)}
 svg{width:1.18em;height:1.18em;vertical-align:middle;flex-shrink:0}
 h1,h2,h3,p{margin:0;font-weight:400}
-h1,h2,h3,.brand,.menu-btn,.play,.action,.headline{font-family:Play,Impact,sans-serif;text-transform:uppercase;line-height:.97}
+h1,h2,h3,.brand,.play,.action,.headline{font-family:Play,Impact,sans-serif;text-transform:uppercase;line-height:.97}
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid white;outline-offset:4px}
 .tools{display:flex;align-items:center;gap:.5em;font-size:clamp(16px,2vmin,26px)}
@@ -28,7 +28,7 @@ header .tool{box-shadow:none;background:#182644}
 .cover:focus-visible{outline:none}
 .cover img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 13%;transition:transform .45s cubic-bezier(.24,.75,.25,1)}
 .cover:after{position:absolute;inset:0;content:'';background:linear-gradient(0deg,#020621fa 0%,#050622ce 10%,#070a2499 23%,transparent 49%),radial-gradient(ellipse at 50% 32%,transparent 50%,#00113760 99%)}
-.soccer{left:0;clip-path:polygon(0 0,100% 0,82% 100%,0 100%)}
+.ride{left:0;clip-path:polygon(0 0,100% 0,82% 100%,0 100%)}
 .swing{right:0;clip-path:polygon(18% 0,100% 0,100% 100%,0 100%);--accent:var(--cyan)}
 .swing img{object-position:50% 25%}
 .split{background:white;position:absolute;inset:0;clip-path:polygon(54.54% 0,55.35% 0,45.46% 100%,44.65% 100%);pointer-events:none}
@@ -49,13 +49,13 @@ header .tool{box-shadow:none;background:#182644}
   header h1{top:100%;position:absolute;padding:.44em 1.3em .58em;background:#070e24;clip-path:polygon(0 0,100% 0,93% 100%,7% 100%);font-size:clamp(17px,4.3vw,26px)}
   .brand{font-size:clamp(21px,5.7vw,32px)}
   .cover{width:100%;height:53%;left:0}
-  .soccer{clip-path:polygon(0 0,100% 0,100% 89%,0 100%)}
+  .ride{clip-path:polygon(0 0,100% 0,100% 89%,0 100%)}
   .swing{bottom:0;clip-path:polygon(0 11%,100% 0,100% 100%,0 100%)}
-  .soccer img{object-position:50% 24%}
+  .ride img{object-position:50% 24%}
   .swing img{object-position:50% 33%}
   .cover:after{background:linear-gradient(0deg,#040725f2,#060b2870 30%,transparent 50%)}
   .choice,.swing .choice{width:100%;left:50%;bottom:9%;display:flex;justify-content:space-between;padding:0 7.4%;gap:4px}
-  .soccer .choice{bottom:14%}
+  .ride .choice{bottom:14%}
   .choice h2{font-size:min(10.9vw,8dvh)}
   .choice small{font-size:min(3.36vw,2.24dvh);left:.55em;transform:skew(-8deg)}
   .play{font-size:clamp(18px,4vw,28px);min-width:5.1em;padding:.42em .7em}
@@ -70,7 +70,9 @@ header .tool{box-shadow:none;background:#182644}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 @media(min-aspect-ratio:2/3) and (max-aspect-ratio:1/1){
- .soccer img{object-position:50% 8%}
+ .ride img{object-position:50% 8%}
  .swing img{object-position:50% 21%}
  header h1{font-size:min(3vw,23px)}
 }
+
+.ride h2{white-space:nowrap}

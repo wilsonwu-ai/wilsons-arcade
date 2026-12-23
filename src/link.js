@@ -1,6 +1,6 @@
 // PeerJS 1.5.5 is bundled locally and only loaded when a player requests a room.
 // The public broker introduces two peers. Game data uses their WebRTC channel.
-const prefix = location.pathname.endsWith('tether.html') ? 'neon-tether-1-' : 'skyline-strikers-1-'
+const prefix = 'neon-tether-1-'
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 function randomCode() {
   return Array.from(crypto.getRandomValues(new Uint8Array(8)), n => alphabet[n % 32]).join('')

@@ -2,8 +2,6 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {assigned,cities,liftState,matchesCrew,shifts} from '../swing/jobs.js'
 import {unions} from '../swing/unions.js'
-import {kits,setVisitors} from '../src/kits.js'
-import {Match} from '../src/sim.js'
 import {LENGTH,gates} from '../swing/physics.js'
 
 test('city directories include local crews and support search by trade, initialism and number',()=>{
@@ -48,33 +46,4 @@ test('each of the 12 assignments has three reachable drops with or without appro
       }
     }
   }
-})
-
-test('each soccer player has a different union kit and the right match number',()=>{
-  const match=new Match()
-  assert.equal(kits.length,match.players.length)
-  assert.equal(new Set(kits.map(k=>k.local)).size,kits.length)
-  assert.equal(new Set(kits.map(k=>k.colors[0])).size,kits.length)
-  // Match numbers are part of the original player art, independent of the simulation.
-  assert.deepEqual(kits.map(k=>k.number),[8,9,7,1,10,6,4,1])
-  for(const player of match.players){
-    const kit=kits[player.id]
-    assert.equal(kit.player,player.name)
-  }
-  assert.equal(kits[4].local,'30')
-})
-
-test('New York uniforms rotate four visitors into the match and preserve the Rivets lineup',()=>{
-  const original=kits
-  try{
-    setVisitors(true)
-    assert.deepEqual(kits.slice(0,4).map(k=>k.local),['3','28','40','100'])
-    assert.ok(kits.slice(0,4).every(k=>unions.nyc.some(([name])=>name===k.name)))
-    assert.equal(new Set([...original,...kits].map(k=>k.name)).size,12)
-    assert.deepEqual(kits.slice(4),original.slice(4))
-    assert.deepEqual(kits.map(k=>[k.player,k.number]),original.map(k=>[k.player,k.number]))
-  }finally{
-    setVisitors(false)
-  }
-  assert.equal(kits,original)
 })

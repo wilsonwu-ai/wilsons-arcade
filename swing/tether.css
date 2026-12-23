@@ -237,3 +237,10 @@
  .runner .radar{width:min(8.5em,22dvh)}
  .runner .telemetry>div{padding:.32em .6em}
 }
+.runner .tool.camera{font:1em Play,Impact,sans-serif;text-transform:uppercase;width:3.36em;border-radius:1.4em;color:var(--accent)}
+.runner #game.on-job #dispatch{max-width:calc(100% - 8em)}
+@media(max-width:520px){
+ .runner #game .hud-tools{font-size:13px;right:2%;gap:.32em}
+ .runner #game:not(.on-job) .progress{width:26%;left:35%}
+ .runner .meters{white-space:nowrap;font-size:12px}
+}

@@ -2,43 +2,46 @@
 
 [Open the arcade](https://wilsonwu-ai.github.io/wilsons-arcade/)
 
-Play the Union Cup on a Toronto rooftop, swing to a union job site or race across the city. Both games run in a browser and support touch, keyboard, and private two-player invites.
+Ride across Manhattan with Wilson or swing to a union job site in Toronto, New York or Boston. Both games support touch and keyboard controls and require WebGL 2.
 
-## Skyline Strikers · Union Cup
+## Union Ride NYC
 
-[Play soccer](https://wilsonwu-ai.github.io/wilsons-arcade/soccer.html)
+[Ride Manhattan](https://wilsonwu-ai.github.io/wilsons-arcade/ride.html)
 
-Your first **Quick match** opens a solo tutorial. Dribble right with the right arrow or stick, tap Space or Dash, then hold D or Shoot and release to score. There’s no clock or opposition. Choose **Skip tutorial** to go straight to kickoff. To replay, open **How to play** and select **Play tutorial**. During a match the bottom of the screen shows the keyboard controls for each player or the touch controls.
+Wilson rides for IBEW Local 3 in his blue number 8 kit. Start at Flatiron or select **Start in Flatiron** to pick a street on the map. The seven shortcuts include Times Square, Central Park, Wall Street, Harlem, Union Square and the Hudson River.
 
-Open **Union kits** on the title screen or from the pause menu. Choose a player and tap the jersey to turn it over. The left and right arrow keys change players. Up shows the front and Down shows the back.
+**Free ride** has no timer. Tap the minimap to move to another street. Drag the view to look up at a tower or down a side street, then release to face forward.
 
-All eight players wear different uniforms. The large number on each player’s shirt identifies their local. The smaller number on the shorts identifies the player. Select **New York** beside Bolts to switch the four blue uniforms and the corresponding pitch banners. Each browser remembers its own choice.
+**Union run** starts at Flatiron. Follow the yellow route and ride through the markers for five crews. The clock starts when you pedal. A missed turn updates the route, and a completed shift saves your best time in this browser.
 
-| Team | Outfield players | Goalkeeper |
+| Delivery | Crew | Stop |
 | --- | --- | --- |
-| Rivets | Local 30, ATU 113, SMART 540 | Ironworkers 721 |
-| Bolts · Home | IBEW 103, SMART 17, Ironworkers 7 | CUPE 79 |
-| Bolts · New York | IBEW 3, SMART 28, Ironworkers 40 | TWU 100 |
+| Wire spools | IBEW Local 3 | NoMad |
+| Steel plans | Ironworkers Local 40 | Empire State Building |
+| Transit radios | TWU Local 100 | Herald Square |
+| Duct fittings | SMART Local 28 | Bryant Park |
+| Roof samples | Roofers Local 8 | Times Square |
 
-Rio’s red jersey adapts Union Made Apparel’s 2026 Toronto Labour Day design for Sheet Metal Workers & Roofers Local 30. The other eleven designs are unofficial arcade concepts.
+| Action | Keyboard | Touch |
+| --- | --- | --- |
+| Pedal or brake | W / S or up / down | Hold Pedal or Brake |
+| Steer, even at rest | A / D or left / right | Hold a turn arrow |
+| Switch between handlebars and chase view | V | Camera button |
+| Ring the bell | B | Bell button |
+| Return to the street center | R | Pause, then Recenter |
+| Pause | Esc or P | Pause button |
 
-Wilson wears number 8 and takes the first kickoff for the blue Bolts. Score three goals or lead when the 90 seconds run out. A tie goes to golden goal. Free practice removes the opposing outfielders and clock.
+### Manhattan data
 
-| Action | Solo or online | Local blue | Local red |
-| --- | --- | --- | --- |
-| Move | Arrows | WASD | Arrows |
-| Pass or hold to press | S | F | K |
-| Charge and release shot | D | G | L |
-| Lob | A | H | J |
-| Through ball | W | T | I |
-| Dash | Space | Left Shift | Enter |
-| Switch defender | C | Q | O |
+The game bundles a simplified December 2026 extract from NYC Open Data. The [street centerlines](https://data.cityofnewyork.us/d/inkn-q76z) form one connected network on Manhattan Island. [Building footprints](https://data.cityofnewyork.us/d/5zhs-2jue) give the blocks their outlines and approximate roof heights. The coastline and green spaces come from [borough boundaries](https://data.cityofnewyork.us/d/gthc-hcne) and [functional parkland](https://data.cityofnewyork.us/d/xhvt-s4va).
 
-Aim with movement. For a bicycle kick, lob to a teammate and hold Shoot while the ball is in flight. Press V for a wider view, N to change the lights, or R to reset practice. Select the sliders on the title screen to set CPU difficulty. Local 2P shares a keyboard.
+The streets span about 1,093 km, with 43,900 building outlines. The game flattens the terrain, allows travel in both directions and invents the storefronts, bike lanes, traffic and deliveries. Use the map for play only. [Union sources](UNION-SOURCES.md) identify the real organizations behind the fictional assignments. No endorsement is implied.
 
 ## Neon Tether · Union jobs and racing
 
 [Play the Spiderverse selection](https://wilsonwu-ai.github.io/wilsons-arcade/tether.html)
+
+Race in first person with your courier’s gloves in view. Your gaze follows the direction of flight and steadies as the line pulls tight. Press **C** during a race or job approach, or tap **POV** or **Chase**, to switch cameras. Each browser remembers the choice. Reduced motion disables speed lines and first-person camera roll.
 
 Your first solo race or swing to a job opens a three-step tutorial. Try holding a line, releasing on the upswing and steering into a gold ring. You can skip it or replay it from **Tutorial** on the main menu. The controls stay on screen during play. At the finish, click or tap **Race again** or press Enter with it selected. Holding or releasing Space on the results screen won’t start a new race.
 
@@ -52,9 +55,9 @@ Select **Start race** to guide a grappling courier through a two-kilometer city 
 
 ## Inviting a friend
 
-Use the friend option in either game. Create a room, then give one trusted friend the invite link or eight-character code. The host keeps the tab open. The public PeerJS service introduces the two browsers, which exchange gameplay data over WebRTC. Direct connections can expose network addresses to the other player and may fail behind restrictive firewalls. No account is required. This is casual play without server-side adjudication. Both sides need an active tab. Live games keep running while the menu is open.
+Choose **Race a friend** in Neon Tether. Create a room, then give one trusted friend the invite link or eight-character code. The host keeps the tab open. The public PeerJS service introduces the two browsers, which exchange gameplay data over WebRTC. Direct connections can expose network addresses to the other player and may fail behind restrictive firewalls. No account is required. This is casual play without server-side adjudication. Both sides need an active tab. Live games keep running while the menu is open.
 
-Press Esc for the in-game menu or M to toggle audio. Sound, match preferences, kit selection, city, light, suit, supported crews, job stars and fastest race time are kept in local browser storage.
+Press Esc for the in-game menu or M to toggle audio. Sound, camera choices, city, light, suit, supported crews, job stars and best times are kept in local browser storage.
 
 ## Development
 
@@ -67,6 +70,6 @@ npm start
 
 Open [the local arcade](http://127.0.0.1:8746/). GitHub Pages serves the root of main. All play assets use relative paths. No package installation or build is required.
 
-The soccer simulator and the racing physics use 120 Hz steps. Canvas 2D draws the pitch and articulated soccer players. Three.js renders the recycled city blocks and jointed riders. Audio cues use Web Audio. The graphic menu chevrons come from the editable Rive project in `strike/`. Run `rive strike` for a live preview or `sh strike/render.sh` with the Rive CLI and FFmpeg to rebuild the sprite sheet.
+Three.js renders both games. The bike and swinging simulations use steps of at most 1/120 second. The bike loads the bundled map once and builds 128 m tiles near the rider. Web Audio generates speed-sensitive wind, the bell and feedback sounds. The menu chevrons come from the editable Rive project in `strike/`. Run `rive strike` for a live preview or `sh strike/render.sh` with the Rive CLI and FFmpeg to rebuild the sprite sheet.
 
-The illustrated covers and soccer skyline are original AI-generated art. Third-party browser libraries and fonts are bundled in `assets/vendor` alongside their licenses. Three.js r170 and PeerJS 1.5.5 use MIT licenses. Barlow and Barlow Condensed use the SIL Open Font License.
+The covers, building textures and tree art are original AI-generated illustrations. Third-party browser libraries and fonts are bundled in `assets/vendor` alongside their licenses. Three.js r170 and PeerJS 1.5.5 use MIT licenses. Barlow and Barlow Condensed use the SIL Open Font License.

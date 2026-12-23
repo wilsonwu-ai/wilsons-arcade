@@ -1,18 +1,10 @@
 #home,#game{position:absolute;inset:0;isolation:isolate;touch-action:none;overflow:hidden}
-.art{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
 #home:after{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(ellipse 53% 54% at 0 99%,#05102ac4,transparent),linear-gradient(0deg,#0308188c,transparent 15%)}
 .back,.help,.tools{position:absolute;z-index:2;display:flex;align-items:center}
 .back,.help{background:#070f2be8;font-size:clamp(14px,1.9vmin,28px);gap:.45em;padding:.64em 1em;border-radius:9em;box-shadow:0 0 0 1px #ffffff50}
 .back{top:var(--gap);left:var(--gap)}
 .help{bottom:var(--gap);right:var(--gap)}
 .tools{right:var(--gap);top:var(--gap)}
-.modes{position:absolute;top:52%;left:6.8%;display:grid;width:clamp(260px,24vw,560px);gap:1.18dvh;transform:skew(-11deg)}
-.menu-btn{display:flex;align-items:center;gap:.56em;font-size:clamp(21px,3.72vmin,62px);height:8.75dvh;min-height:1.72em;padding:0 .86em 0 .75em;background:linear-gradient(100deg,#0f2447f5,#05112dec);box-shadow:inset 0 0 0 2px #ffffff36,0 4px 0 #03091d;transition:transform .18s;color:white;letter-spacing:.01em;text-align:left;white-space:nowrap}
-.menu-btn svg{width:1.03em;height:1.03em;transform:skew(11deg)}
-.menu-btn span{transform:skew(5deg)}
-.menu-btn.active{background:var(--accent);color:var(--navy);box-shadow:0 .13em 0 #03091d;transform:translateX(.42em)}
-.menu-btn .arrows{margin-left:auto;visibility:hidden}
-.menu-btn.active .arrows{visibility:visible}
 dialog{width:min(90vw,470px);max-width:none;max-height:91dvh;border:2px solid #6e88b678;border-top:5px solid var(--accent);border-radius:8px;padding:clamp(20px,4.5vmin,44px);color:white;background:linear-gradient(155deg,#172c51,#071332 67%);box-shadow:0 13px 0 #050b22aa,0 32px 100px #01062294;overscroll-behavior:contain;outline:none;font-size:clamp(15px,2.1vmin,19px)}
 dialog::backdrop{background:#000a20a1;backdrop-filter:blur(7px)}
 dialog .close{position:absolute;right:16px;top:16px;width:32px;height:32px;font-size:15px}
@@ -34,30 +26,15 @@ dialog .keys{font-size:.88em;gap:.4em;padding:.42em 0}
 select{font:inherit;background:#293f64;color:white;padding:.42em .6em;border:0;border-radius:4px}
 canvas{display:block;width:100%;height:100%;touch-action:none}
 .hud-tools{right:1.6%;top:2.7%}
-.score,.position,.meters,.telemetry,.strip,.callout,.progress{position:absolute;pointer-events:none}
-.score,.position,.meters,.telemetry{font-family:Play,Impact,sans-serif;font-size:clamp(19px,3.2vmin,48px);text-shadow:0 2px #02041760}
-.score{top:2.7%;left:50%;display:flex;align-items:center;transform:translateX(-50%) skew(-9deg);box-shadow:0 .13em 0 #070f2c;outline:.1em solid var(--navy);background:var(--navy)}
-.score>*{display:grid;place-items:center;height:1.95em;font-weight:400;line-height:1}
-.score span{min-width:4.1em;background:#1263ef;font-size:.93em}
+.position,.meters,.telemetry,.strip,.callout,.progress{position:absolute;pointer-events:none}
+.position,.meters,.telemetry{font-family:Play,Impact,sans-serif;font-size:clamp(19px,3.2vmin,48px);text-shadow:0 2px #02041760}
 #red{background:#e93637}
-.score b{background:#fff;min-width:1.36em;color:var(--navy);height:1.55em;font-size:1.18em;text-shadow:none}
-.score time{min-width:3.2em;padding:0 .35em;color:var(--yellow)}
 .strip{bottom:2.3%;left:50%;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;gap:1.18em;white-space:nowrap;background:#030e2acc;border-radius:8px;padding:.64em 1.02em;font-size:clamp(12px,1.73vmin,26px)}
 kbd{font:inherit;font-size:.89em;padding:.13em .47em .22em;background:white;color:#09132c;box-shadow:0 .14em 0 #9fbbdd;border-radius:4px;margin-right:.22em}
 .callout{top:29%;left:50%;font:clamp(38px,9vmin,140px)/1 Play;white-space:nowrap;transform:translate(-50%,-50%) rotate(-4deg);text-transform:uppercase;color:var(--accent);paint-order:stroke fill;-webkit-text-stroke:.11em var(--navy);text-shadow:0 .1em 0 var(--navy);z-index:1}
 .callout:empty,.strip:empty{display:none}
 .callout.pop{animation:pop .32s cubic-bezier(.12,.84,.25,1.34)}
 @keyframes pop{from{scale:.65;opacity:0}to{scale:1;opacity:1}}
-.pad{position:absolute;bottom:0;left:0;right:0;display:flex;align-items:end;justify-content:space-between;padding:0 3vw max(3.3dvh,env(safe-area-inset-bottom));pointer-events:none;--size:clamp(40px,10.8vmin,85px)}
-.stick,.pads{pointer-events:auto;touch-action:none}
-.stick{width:calc(var(--size)*2.62);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;border:2px solid #ffffffa1;background:#07143573;margin-left:1.3vw}
-.stick i{width:43%;height:43%;border-radius:50%;background:#fffd;border:3px solid #9fbdef;box-shadow:0 4px #06132e7a}
-.pads{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
-.pads button{background:#101e40d9;border:2px solid #ffffffa6;box-shadow:0 3px 0 #06132ea6;color:white;border-radius:50%;width:var(--size);height:var(--size);text-transform:uppercase;font:calc(.34*var(--size))/1 Play}
-.pads button[data-key=shoot]{background:var(--yellow);border-color:#fff983;color:var(--navy);grid-row:2;grid-column:3}
-.pads button[data-key=pass]{background:#166aea;grid-row:2;grid-column:2}
-.pads button[data-key=swap]{grid-row:2;grid-column:1}
-.pads button.held{scale:.88;filter:brightness(1.33)}
 .position,.telemetry>div,.meters{background:#070d2cd9;padding:.22em .7em;transform:skew(-10deg)}
 .position{left:2.3%;top:2.7%}
 .position b{font-weight:400;font-size:1.55em;color:var(--cyan)}
@@ -68,47 +45,25 @@ kbd{font:inherit;font-size:.89em;padding:.13em .47em .22em;background:white;colo
 .rings{color:var(--yellow)}
 .rings:before{content:'';display:inline-block;width:.56em;height:.56em;border:.13em solid;border-radius:100%;margin-right:.35em;vertical-align:baseline}
 @media(max-width:760px),(max-height:530px){
- .modes{width:30vw;min-width:189px;gap:1.65dvh}
- .menu-btn{font-size:min(4.82dvh,3.2vw);min-height:0}
  .help,.back{font-size:13px}
- .score{font-size:16px}.runner .strip{font-size:12px}
-}
-@media(min-aspect-ratio:9/10) and (max-aspect-ratio:3/2){
- .football #home{background:#071832}
- .football .art{height:79%;mask-image:linear-gradient(#000 80%,transparent)}
- .football .modes{top:45%;width:37vw}
- .football .menu-btn{font-size:3.45vmin}
+ .runner .strip{font-size:12px}
 }
 @media(max-aspect-ratio:9/10){
- .football .art{height:96%}
  #home .tools{font-size:15px;top:auto;bottom:max(2.2dvh,env(safe-area-inset-bottom));right:5%}
  #home .back,#home .help{top:auto;bottom:max(2.2dvh,env(safe-area-inset-bottom));left:5%;right:auto;padding:.64em .75em;font-size:clamp(12px,3vmin,20px)}
  #home .help{left:33%}
- .modes{top:60.7%;width:min(72vw,46dvh);left:50%;transform:translateX(-50%) skew(-10deg);gap:.93dvh}
- .menu-btn{font-size:min(5.5vw,3.05dvh);height:6.65dvh}
- .menu-btn.active{transform:none}
  #game .tools{font-size:14px;right:4%;top:1.6%}
- .score{left:4%;transform:skew(-9deg);top:1.8%;font-size:clamp(15px,4vw,24px)}
- .pad{--size:min(13vw,8.6dvh);padding:0 4vw max(6.7dvh,env(safe-area-inset-bottom))}
- .football.touch #pitch{height:69%;border-bottom:4px solid #193252}
- .football #game{background:repeating-linear-gradient(125deg,#061431 0,#061431 13px,#091a39 13px,#091a39 26px)}
- .football .strip{flex-wrap:wrap;white-space:normal;width:91%}
  .position{font-size:18px}.progress{width:32%;left:34%;top:3.3%}
  .telemetry{bottom:10%;font-size:19px}
  .runner .strip{bottom:3.6%;font-size:clamp(12px,3.3vw,17px);text-align:center;max-width:98vw;white-space:normal;width:max-content}
 }
 @media(max-aspect-ratio:9/10){
- .football.touch .callout{top:18%}
  #home .back,#home .help,#home .tools{bottom:max(1.65dvh,env(safe-area-inset-bottom))}
 }
 @media(max-width:370px) and (orientation:portrait){
  #home .tools{font-size:12px;right:3%}
  #home .back,#home .help{font-size:11px;left:3%}
  #home .help{left:29%}
-}
-@media(min-aspect-ratio:9/10) and (max-aspect-ratio:11/10){
- .football .art{height:70%}
- .football .modes{top:42%}
 }
 #home button[aria-busy=true]{cursor:progress;opacity:.8}
 #home button[aria-busy=true]:after{content:'';display:block;margin-left:auto;width:.68em;height:.68em;border:3px solid currentColor;border-left-color:transparent;border-radius:50%;animation:spin .64s linear infinite}

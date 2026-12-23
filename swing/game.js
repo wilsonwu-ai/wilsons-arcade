@@ -1,3 +1,4 @@
+import {flightCamera,gloves} from './pov.js'
 import {landmarks} from './landmarks.js'
 import * as THREE from '../assets/vendor/three.module.min.js'
 import {atmosphere} from './sky.js'
@@ -135,9 +136,10 @@ function ribbon(scene,color,feet) {
   }
 }
 
-function racer(scene,id,suit=0) {
+function racer(scene,id,suit=0,camera=null) {
   const model=makeRider(id,suit)
   scene.add(model.root)
+  const hands=camera?gloves(camera,model):null
   const color=suit?0xff3054:palette[id]
   const beam=new THREE.Group()
   const geometry=new THREE.CylinderGeometry(1,1,1,6,1,true)
@@ -153,12 +155,14 @@ function racer(scene,id,suit=0) {
   const from=new THREE.Vector3(), to=new THREE.Vector3(), dir=new THREE.Vector3()
   const pose={time:0,grip:0,dive:0,turn:0,roll:0}
 
-  return (p,player)=>{
+  return (p,player,first=false,reach=0)=>{
     // Hide opponents that would pass directly between the chase camera and hero.
     const ahead=p && p.d-player.d
     const visible=!!p && ahead>-7 && ahead<260 &&
       (!id || ahead>1 || Math.hypot(p.x-player.x,p.y-player.y)>2.1)
-    model.root.visible=visible
+    const pov=first&&id===0
+    const socket=hands?.(visible&&pov,p,reach)
+    model.root.visible=visible&&!pov
     beam.visible=visible && !!p.grip
     if (!visible) return tail(p,false)
     model.root.position.set(p.x,p.y,-p.d)
@@ -168,15 +172,16 @@ function racer(scene,id,suit=0) {
     pose.roll=p.roll
     pose.grip=p.grip
     model.pose(pose)
-    tail(p,!p.roll && p.time>0 && !p.stun)
+    tail(p,!pov&&!p.roll && p.time>0 && !p.stun)
     if (!p.grip) return
-    const hand=model.hands?.[p.grip<0?0:1]
+    const hand=pov?socket:model.hands?.[p.grip<0?0:1]
     if(hand) hand.getWorldPosition(from)
     else from.set(p.x+p.grip*.65,p.y+1.05,-p.d)
     to.set(p.ax,p.ay,-p.ad)
     dir.subVectors(to,from)
     beam.position.lerpVectors(from,to,.5)
-    beam.scale.y=dir.length()
+    const thickness=pov?.24:1
+    beam.scale.set(thickness,dir.length(),thickness)
     beam.quaternion.setFromUnitVectors(up,dir.normalize())
   }
 }
@@ -196,7 +201,9 @@ function streaks(camera) {
   rays.frustumCulled=false
   rays.renderOrder=1000
   const lerp=new THREE.Color(0xffba1e)
-  return p=>{
+  return (p,reduced)=>{
+    rays.visible=!reduced
+    if(reduced)return
     const flash=p.flash/.45
     const speed=clamp((Math.hypot(p.v,p.vy)-24)/55,.1,1)
     const count=Math.floor((.52*speed+.48*flash)*n)
@@ -295,8 +302,9 @@ export function createRace(canvas,renderer=createRenderer(canvas)) {
     city.setLight(mode)
   }
   const track=course(scene), follow=chase(camera), lines=streaks(camera)
-  const racers=Array.from({length:7},(_,i)=>racer(scene,i))
-  const suits=[racers[0],racer(scene,0,1),racer(scene,0,2)]
+  const eyes=flightCamera(camera)
+  const racers=Array.from({length:7},(_,i)=>racer(scene,i,0,i?null:camera))
+  const suits=[racers[0],racer(scene,0,1,camera),racer(scene,0,2,camera)]
   let runners, other, remainder, width=0, height=0
   const step=1/120
   function reset(suit=0) {
@@ -339,15 +347,17 @@ export function createRace(canvas,renderer=createRenderer(canvas)) {
       if(gap<7) guest={...other,x:other.x+2.65*clamp((7-gap)/5,0,1)}
     }
     follow(p,dt)
+    const reach=eyes(p,dt,input.first,input.reduced)
     sky.clock.value=p.time
     landmark.position(p.d)
     city.update(p.d,p.time)
     track(p,input.shift||LENGTH)
-    lines(p)
+    lines(p,input.reduced)
+
     let place=1
     for(let i=0;i<7;i++) {
       const q=input.shift&&i>0?null:i===6 ? packet : runners[i]
-      racers[i](i===6 ? guest : q,p)
+      racers[i](i===6 ? guest : q,p,input.first,reach)
       if (q && i>0 && (q.finished ? !p.finished || q.time<p.time : q.d>p.d)) place++
     }
     renderer.render(scene,camera)

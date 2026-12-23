@@ -803,6 +803,21 @@ function lightCity(mat,glow,heights){
           color+=base*(.46+.58*twilight)*min(1.,marker*5.);
         }
       }
+      // Glass catches the sky at grazing angles. Deep shade retains the
+      // diagonal halftone and cool ink of the printed streets.
+      vec3 look=normalize(cameraPosition-avenue);
+      vec3 wall=normalize(cross(dFdx(avenue),dFdy(avenue)));
+      float rim=pow(1.-abs(dot(look,wall)),3.);
+      if(marker>.04 && vMapUv.y>.625){
+        float horizon=smoothstep(-.25,.34,-look.y);
+        color+=mix(vec3(.10,.18,.33),vec3(.48,.73,1.),horizon)
+          *(.08+.49*rim)*marker*(1.-twilight);
+      }
+      float floorBounce=1.-smoothstep(0.,10.,avenue.y);
+      color*=1.-.25*floorBounce*smoothstep(23.,33.,abs(avenue.x));
+      vec2 dots=mat2(.8,.6,-.6,.8)*gl_FragCoord.xy/5.;
+      float ink=1.-smoothstep(.16,.32,length(fract(dots)-.5));
+      color*=1.-ink*(1.-visible)*.165;
       diffuseColor.rgb=color;
     `)
   }

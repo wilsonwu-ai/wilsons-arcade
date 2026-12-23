@@ -62,3 +62,26 @@ test('missed hooks, wall scrapes and late input do not trap the player',()=>{
   for (const controls of [()=>[false,0],()=>[true,1],()=>[true,-1],
       p=>[p.time>8 && p.time%3<2,Math.cos(p.time*1.2)]]) run(controls)
 })
+
+test('the first-person lens follows a full run without rolling through a flip or changing race physics',async()=>{
+  const {PerspectiveCamera}=await import('../assets/vendor/three.module.min.js')
+  const {flightCamera}=await import('../swing/pov.js')
+  const p=newRunner()
+  const camera=new PerspectiveCamera(70,16/9,.1,1300),follow=flightCamera(camera)
+  follow(p,0,true,false)
+  let caught=false
+  while(!p.finished){
+    bot(p,step)
+    const before={...p},reach=follow(p,step,true,false)
+    assert.deepEqual(p,before)
+    assert.ok(camera.fov>=77&&camera.fov<=87)
+    assert.ok(Math.abs(camera.rotation.z)<.5)
+    assert.ok(camera.position.z < -p.d)
+    assert.ok(camera.projectionMatrix.elements.every(Number.isFinite))
+    if(p.grip&&reach*p.grip>.8)caught=true
+  }
+  assert.ok(caught)
+  follow(p,step,true,true)
+  assert.equal(camera.rotation.z,0)
+  assert.equal(camera.fov,80)
+})

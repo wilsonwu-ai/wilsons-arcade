@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <title>Union Ride NYC · Wilson’s Arcade</title>
+  <meta name="description" content="Explore Manhattan from the handlebars of Wilson’s bike. Ride for Local 3 and deliver supplies to five New York crews.">
+  <meta name="theme-color" content="#071331">
+  <link rel="icon" href="./assets/pad.svg">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./games.css">
+  <link rel="stylesheet" href="./ride/ride.css">
+  <link rel="preload" as="fetch" href="./ride/manhattan.json" crossorigin>
+  <link rel="modulepreload" href="./assets/vendor/three.module.min.js">
+</head>
+<body class="cycling">
+  <canvas id="world" aria-label="Manhattan bicycle ride"></canvas>
+  <main id="start">
+    <a href="./" class="back">Arcade</a>
+    <div class="tools"></div>
+    <section>
+      <div class="brand"><img src="./assets/pad.svg" alt="">Wilson’s <span>Arcade</span></div>
+      <h1>Union <strong>Ride</strong><small>NYC</small></h1>
+      <p>Ride Manhattan with Wilson &nbsp; / &nbsp; Local 3</p>
+      <div id="load" role="status">Loading Manhattan…</div>
+      <div id="modes" hidden>
+        <button class="action" id="free">Free ride<i class="arrows"></i></button>
+        <button class="action" id="run">Union run <span>5 deliveries</span></button>
+        <button id="spawn">Start in <b>Flatiron</b></button>
+      </div>
+    </section>
+  </main>
+  <section id="hud" aria-label="Ride controls" hidden>
+    <div id="location"><h2></h2><div id="reading"></div></div>
+    <div class="tools">
+      <button class="tool" id="bell" aria-label="Ring bell" title="Ring bell (B)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 18h16l-2-4V9a6 6 0 0 0-12 0v5zM10 21h4M12 1v2"/></svg>
+      </button>
+      <button class="tool" id="view" aria-label="Change camera" title="Change camera (V)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><circle cx="12" cy="13" r="4"/></svg>
+      </button>
+    </div>
+    <button id="map" title="Manhattan map" aria-label="Open Manhattan map"><canvas width="320" height="320"></canvas><span>Map</span></button>
+    <div id="delivery" hidden><b></b><span></span></div>
+    <output aria-live="polite"></output>
+    <div class="strip"><span><kbd>W</kbd> Pedal</span><span><kbd>A</kbd><kbd>D</kbd> Steer</span><span><kbd>S</kbd> Brake</span><span><kbd>V</kbd> Camera</span><span><kbd>Esc</kbd> Pause</span></div>
+    <div id="touch">
+      <div><button data-hold="left" aria-label="Turn left">‹</button><button data-hold="right" aria-label="Turn right">›</button></div>
+      <div><button data-hold="brake">Brake</button><button data-hold="pedal">Pedal</button></div>
+    </div>
+  </section>
+  <dialog></dialog>
+  <script type="module" src="./ride/play.js"></script>
+</body>
+</html>

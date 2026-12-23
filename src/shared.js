@@ -18,14 +18,34 @@ function tone(freq,to,dur=.1,volume=.055,wave='sine',delay=0){
   g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(volume,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+dur)
   o.connect(g).connect(audio.destination);o.start(t);o.stop(t+dur+.01)
 }
+// Filtered airflow follows speed and eases out when a ride stops.
+let wind
+export function airflow(amount){
+  if(!audio)return
+  const level=on?Math.min(1,Math.max(0,amount)):0
+  if(!wind){
+    if(!level)return
+    const source=audio.createBufferSource()
+    const noise=audio.createBuffer(1,2*audio.sampleRate,audio.sampleRate)
+    const data=noise.getChannelData(0)
+    for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1
+    const filter=audio.createBiquadFilter(),volume=audio.createGain()
+    volume.gain.value=0;filter.type='lowpass'
+    source.buffer=noise;source.loop=true
+    source.connect(filter).connect(volume).connect(audio.destination)
+    source.start();wind={filter,volume}
+  }
+  wind.volume.gain.setTargetAtTime(level**2*.23,audio.currentTime,.09)
+  wind.filter.frequency.setTargetAtTime(220+level*1450,audio.currentTime,.12)
+}
+addEventListener('pagehide',()=>airflow(0))
 export function sound(name){
   if(!on)return
   switch(name){
     case 'tick':tone(560,735,.08,.038);break
     case 'start':case 'ring':tone(660,880,.18,.11);tone(990,1320,.25,.07,'sine',.06);break
-    case 'goal':case 'finish':[392,494,587,784,988,1175].forEach((n,i)=>tone(n,n*1.01,.47,.13,'triangle',i*.092));break
-    case 'bike':case 'shot':tone(184,34,.27,.25,'triangle');tone(345,82,.15,.12);break
-    case 'pass':case 'through':case 'lob':case 'post':case 'save':case 'tackle':tone(154,52,.18,.2,'triangle');break
+    case 'finish':[392,494,587,784,988,1175].forEach((n,i)=>tone(n,n*1.01,.47,.13,'triangle',i*.092));break
+    case 'bell':tone(1190,1200,.63,.14);tone(1780,1790,.5,.076,'sine',.07);break
     case 'burst':tone(156,725,.27,.065,'triangle');break
     case 'bump':tone(107,31,.31,.1,'sawtooth');break
     case 'count':tone(390,392,.23,.08);break
@@ -57,7 +77,7 @@ export function tool(target,k,label,callback){
 }
 export function toolbar(el=$('.tools')){
   const volume=tool(el,on?'volume':'mute',on?'Mute sound':'Enable sound',update=>{
-    on=!on;save('sound',on?'on':'off');unlock();sound('tick')
+    on=!on;if(!on)airflow(0);save('sound',on?'on':'off');unlock();sound('tick')
     update(on?'volume':'mute',on?'Mute sound':'Enable sound')
   })
   if(document.fullscreenEnabled){
@@ -74,29 +94,6 @@ export function toolbar(el=$('.tools')){
     })
   }
   addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&e.target.tagName!=='INPUT')volume.click()})
-}
-export function menu(){
-  const buttons=[...document.querySelectorAll('.menu-btn')]
-  function select(i){
-    if(!buttons[i].classList.contains('active'))sound('tick')
-    buttons.forEach((b,j)=>b.classList.toggle('active',j===i))
-  }
-  buttons.forEach((b,i)=>{
-    b.onpointerenter=()=>select(i)
-    b.onfocus=()=>select(i)
-    b.innerHTML=icon(b.dataset.icon)+'<span>'+b.textContent+'</span><i class="arrows"></i>'
-  })
-  addEventListener('keydown',e=>{
-    if($('#home').hidden||modal.open||e.altKey||e.metaKey||e.ctrlKey)return
-    const i=buttons.findIndex(b=>b.classList.contains('active'))
-    if(e.key==='ArrowUp'||e.key==='ArrowDown'){
-      e.preventDefault()
-      buttons[(i+buttons.length+(e.key==='ArrowDown'?1:-1))%buttons.length].focus()
-    }else if(e.key==='Enter'&&document.activeElement===document.body){
-      e.preventDefault();buttons[i].click()
-    }
-  })
-  $('.back').innerHTML=icon('back')+' Arcade'
 }
 const modal=$('dialog')
 let back
