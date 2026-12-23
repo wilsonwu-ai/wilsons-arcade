@@ -204,7 +204,10 @@ addEventListener('keydown',e=>{
     if(!keyboard.has(e.code)){keyboard.add(e.code);readInput()}
   }
   if(e.repeat)return
-  if(e.code==='Escape'||e.code==='KeyP')pause()
+  if(e.code==='Escape'||e.code==='KeyP'){
+    // Don't let this same Escape keydown dismiss the newly opened dialog.
+    e.preventDefault();pause();return
+  }
   if(e.code==='KeyC')cruise.click()
   if(e.code==='KeyB')$('#bell').click()
   if(e.code==='KeyV')$('#view').click()
