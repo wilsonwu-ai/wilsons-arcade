@@ -1,3 +1,5 @@
+import {pavementReflection} from '../src/reflections.js'
+import {lighting} from './lighting.js'
 import * as T from '../assets/vendor/three.module.min.js'
 import {handlebars} from './bars.js'
 import {traffic,walkers} from './traffic.js'
@@ -9,8 +11,8 @@ import {mint} from './mint.js'
 import {distance} from './streets.js'
 
 const SIZE=128
-function tiles(data,map,scene){
-  const materialsSet=materials(),index=new Map(),loaded=new Map()
+function tiles(data,map,scene,materialsSet){
+  const index=new Map(),loaded=new Map()
   function tile(x,z){
     const id=Math.floor(x/SIZE)+','+Math.floor(z/SIZE)
     if(!index.has(id))index.set(id,{buildings:[],roads:[]})
@@ -65,7 +67,7 @@ function tiles(data,map,scene){
     for(const row of buildings)building(batch,row,near)
     for(const road of roads)street(batch,road,near)
     const mesh=batch.finish()
-    scene.add(mesh);loaded.set(id,{mesh,near})
+    scene.add(mesh);loaded.set(id,{mesh,near,lamps:batch.lamps})
   }
   const cars=traffic(scene,materialsSet),people=walkers(scene)
   function animate(r,t,roads){cars(r,t,roads);people(r,t,roads)}
@@ -103,6 +105,12 @@ function tiles(data,map,scene){
       if(!title&&pending[0]?.radius>1&&performance.now()>=until)break
     }
     animate(rider,t,localRoads)
+    let nearest=null,limit=14**2
+    for(const {lamps} of loaded.values())for(const lamp of lamps){
+      const d=(lamp[0]-rider.x)**2+(lamp[2]-rider.z)**2
+      if(d<limit){nearest=lamp;limit=d}
+    }
+    return nearest
   }
 }
 
@@ -125,17 +133,34 @@ export function world(canvas,data,map){
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:false,powerPreference:'high-performance'})
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(70,1,.12,1500)
 
-  const air=atmosphere(scene),sun=air.key,bars=handlebars()
+  const air=atmosphere(scene),sun=air.key
+  const rear=new T.PerspectiveCamera(65,2,.15,156)
+  const rearView=new T.WebGLRenderTarget(448,224)
+  const bars=handlebars(rearView.texture)
+  const reflection=pavementReflection(.038),surfaces=materials(),illuminate=lighting(surfaces,reflection)
   scene.add(sun.target)
-  scene.children.filter(o=>o.isDirectionalLight&&o!==sun).forEach(o=>o.intensity=.22)
-  sun.intensity=2.7
-  scene.fog.near=88;scene.fog.far=545
-  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
+  for(const light of scene.children)if(light.isLight)light.layers.enable(1)
+  let mode,lastMirror=-1
+  function setLight(next){
+    if(mode===next)return
+    mode=next;lastMirror=-1
+    air.setLight(next)
+    const night=next==='night',sunset=next==='sunset'
+    for(const light of scene.children){
+      if(light.isDirectionalLight&&light!==sun)light.intensity=night?.33:sunset?.62:.22
+      if(light.isHemisphereLight&&night)light.intensity=.53
+    }
+    sun.intensity=night?.46:sunset?2.25:2.7
+    scene.fog.near=night?60:88;scene.fog.far=night?365:545
+    if(night)scene.fog.color.setHex(0x141c39)
+    renderer.shadowMap.enabled=!night
+  }
+  renderer.shadowMap.type=T.PCFShadowMap
   sun.castShadow=true;sun.shadow.mapSize.set(1536,1536)
   Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:5,far:490})
   sun.shadow.normalBias=.08;sun.shadow.bias=-.00015
-  const load=tiles(data,map,scene),goal=waypoint(scene),money=mint(scene)
-  const rider=cyclist();scene.add(rider.root)
+  const load=tiles(data,map,scene,surfaces),goal=waypoint(scene),money=mint(scene)
+  const rider=cyclist(surfaces.halo.map);scene.add(rider.root,rider.contact)
   let w,h,drag,pan=0,tilt=0
   canvas.onpointerdown=e=>{
     if(drag)return
@@ -149,7 +174,9 @@ export function world(canvas,data,map){
   }
   canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
   canvas.oncontextmenu=e=>e.preventDefault()
-  function render(r,view,target,t,reduced,coins=[]){
+  function render(r,view,target,t,reduced,coins=[],light='day'){
+    setLight(light)
+    illuminate(r,light)
     if(w!==innerWidth||h!==innerHeight){
       w=innerWidth;h=innerHeight
       camera.aspect=w/h
@@ -157,7 +184,7 @@ export function world(canvas,data,map){
       renderer.setSize(w,h,false)
     }
     const title=view==='title',follow=view==='chase',aspect=w/h
-    load(r,t,title)
+    const lamp=load(r,t,title)
     money(r,coins,t,reduced)
     const back=title?4.45:follow?4.45:0
     const s=Math.sin(r.yaw),c=Math.cos(r.yaw)
@@ -169,13 +196,34 @@ export function world(canvas,data,map){
     if(!drag){pan*=reduced?0:.84;tilt*=reduced?0:.84}
     if(!title){camera.rotation.y+=pan;camera.rotation.x+=tilt}
     air.clock.value=t
-    rider.root.visible=title||follow
-    if(rider.root.visible)rider.update(r)
+    rider.contact.visible=rider.root.visible=title||follow
+    if(rider.root.visible)rider.update(r,mode)
     sun.target.position.set(Math.round(r.x/10)*10,0,Math.round(r.z/10)*10)
     sun.position.copy(sun.target.position).add(new T.Vector3(115,300,-76))
     goal(r,target&&distance(r,target)<460?target:null,t)
+    reflection.capture(renderer,scene,camera)
     renderer.render(scene,camera)
-    if(view==='bike')bars(renderer,r,reduced,pan,tilt)
+    if(view==='bike'){
+      // Two convex mirrors sample different parts of one rear view. Updating
+      // at 20 Hz keeps the handlebars responsive on mobile GPUs.
+      if(t<lastMirror||t-lastMirror>=.05){
+        lastMirror=t
+        rear.position.set(r.x,1.58,r.z)
+        rear.rotation.set(-.07,Math.PI-r.yaw,0,'YXZ')
+        renderer.shadowMap.autoUpdate=false
+        // The forward pavement projection is outside the rear camera's view.
+        reflection.uniforms.underStreet.value=true
+        try{
+          renderer.setRenderTarget(rearView)
+          renderer.render(scene,rear)
+        }finally{
+          renderer.setRenderTarget(null)
+          renderer.shadowMap.autoUpdate=true
+          reflection.uniforms.underStreet.value=false
+        }
+      }
+      bars(renderer,r,reduced,pan,tilt,light,lamp)
+    }else lastMirror=-1
   }
   return render
 }

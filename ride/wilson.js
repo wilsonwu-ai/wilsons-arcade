@@ -2,7 +2,7 @@ import * as T from '../assets/vendor/three.module.min.js'
 
 const ink=0x101c37,blue=0x104be0,gold=0xffca0b,white=0xfffaf1,skin=0xc77a52
 const up=new T.Vector3(0,1,0),v=(...xyz)=>new T.Vector3(...xyz)
-export function cyclist(){
+export function cyclist(falloff){
   const root=new T.Group(),mats=new Map()
   function part(geo,color,p,parent=root){
     if(!mats.has(color))mats.set(color,new T.MeshStandardMaterial({color,roughness:.62}))
@@ -84,7 +84,24 @@ export function cyclist(){
   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace
   const patch=new T.Mesh(new T.PlaneGeometry(.39,.45),new T.MeshBasicMaterial({map:tex}))
   bag.add(patch);patch.position.z=.092
-  function update(r){
+  const contact=new T.Mesh(new T.PlaneGeometry(1.15,3.8),new T.MeshBasicMaterial({
+    map:falloff,color:0x050614,transparent:true,opacity:.85,depthWrite:false
+  }))
+  const tail=new T.Mesh(new T.BoxGeometry(.108,.046,.04),new T.MeshBasicMaterial({color:0xff3020}))
+  tail.position.set(0,.886,.256)
+  root.add(tail)
+  const glow=new T.Sprite(new T.SpriteMaterial({map:falloff,color:0xff270e,
+    blending:T.AdditiveBlending,transparent:true,depthWrite:false}))
+  glow.scale.set(.45,.32,1);glow.position.z=.03;tail.add(glow)
+  const red=new T.Mesh(new T.PlaneGeometry(.7,2.1),new T.MeshBasicMaterial({
+    map:falloff,color:0xfd1308,transparent:true,blending:T.AdditiveBlending,depthWrite:false
+  }))
+  red.position.set(0,-.82,.003)
+  contact.add(red)
+  function update(r,mode){
+    glow.visible=red.visible=mode!=='day'
+    contact.position.set(r.x,.106,r.z)
+    contact.rotation.set(-Math.PI/2,-r.yaw,0,'YXZ')
     mats.get(gold).color.set(r.paint??gold)
     root.position.set(r.x,0,r.z);root.rotation.set(0,-r.yaw,-r.steer*r.speed*.021,'YXZ')
     for(const wheel of wheels)wheel.rotation.x=-r.mileage/.35
@@ -100,5 +117,5 @@ export function cyclist(){
       align(crank,v(...hub),foot);shoe.position.copy(foot);shoe.position.z-=.045
     }
   }
-  return {root,update}
+  return {root,contact,update}
 }

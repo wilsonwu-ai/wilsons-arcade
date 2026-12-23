@@ -20,6 +20,30 @@ toolbar()
 tool($('#start .tools'),'help','How to ride',()=>help(closePanel))
 tool($('#hud .tools'),'pause','Pause',pause)
 $('#spawn').insertAdjacentHTML('afterbegin',icon('network'))
+const modes=['day','sunset','night']
+const glyphs={
+  day:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M17.6 6.4 19 5"/>',
+  sunset:'<path d="M2 16h20M5 20h14M7 16a5 5 0 0 1 10 0M12 4v3M4 8l2 2m12 0 2-2"/>',
+  night:'<path d="M21 14a9 9 0 1 1-11-11 8.5 8.5 0 0 0 11 11Z"/>'
+}
+const preset=new URLSearchParams(location.search).get('light')
+let light=modes.includes(preset)?preset:get('ride.light','day')
+function setLight(next){
+  light=modes.includes(next)?next:'day'
+  const button=$('#light')
+  button.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2">'+glyphs[light]+'</svg>'
+  button.title='Change time of day (T) · '+light
+  button.setAttribute('aria-label',button.title)
+  for(const b of document.querySelectorAll('#daylight button'))b.setAttribute('aria-pressed',String(b.dataset.light===light))
+  dirty=true
+}
+function changeLight(next){
+  setLight(next);save('ride.light',light);sound('tick')
+  document.activeElement.blur()
+}
+setLight(light)
+$('#light').onclick=()=>changeLight(modes[(modes.indexOf(light)+1)%modes.length])
+for(const b of document.querySelectorAll('#daylight button'))b.onclick=()=>changeLight(b.dataset.light)
 const bank=wallet(get,save),cruise=$('#cruise'),gain=$('#gain')
 let trail,earned=0,bonusUntil=0,clock=0
 const fingers=new Map(),keyboard=new Set()
@@ -71,7 +95,7 @@ function shop(){
     b.onclick=()=>{
       if(!bank.equip(id))return
       r.paint=bank.paint;walletDisplay();sound('ring')
-      render(r,view,guide?drops[index]:null,clock,reduce.matches,trail.nearby)
+      render(r,view,guide?drops[index]:null,clock,reduce.matches,trail.nearby,light)
       shop()
     }
     $('#kits').append(b)
@@ -95,7 +119,7 @@ function announce(text){
 }
 function help(done){
   panel('How to ride','<p>Use W or ↑ to pedal, S or ↓ to brake and A/D or ←/→ to steer. Hold Pedal and steer with the arrows, or tap Cruise (C) for hands-free pedaling. Brake to cancel cruise. Drag the scene to look around.</p>'+
-    '<p>Follow the gold dots on your map to collect Union Bucks. Tap your balance to unlock gear.</p><p>Press V to change views or B to ring the bell. Open the map to move anywhere in free ride. Press R to return to the street center.</p>'+
+    '<p>Follow the gold dots on your map to collect Union Bucks. Tap your balance to unlock gear.</p><p>Press V to change views, T for day, sunset or night, and B to ring the bell. Open the map to move anywhere in free ride. Press R to return to the street center.</p>'+
     '<p>On a union run, follow the yellow route through five drop points. The clock starts on your first pedal.</p>'+
     '<small>Street layout and buildings adapted from NYC Open Data. Arcade routes and crews’ assignments are fictional.</small>'+action('ok','Got it'),done,{ok:done})
 }
@@ -195,6 +219,7 @@ $('#view').onclick=()=>{
 const bindings={KeyW:'pedal',ArrowUp:'pedal',KeyS:'brake',ArrowDown:'brake',KeyA:'left',ArrowLeft:'left',KeyD:'right',ArrowRight:'right'}
 addEventListener('keydown',e=>{
   if(dialog.open||e.metaKey||e.ctrlKey||e.altKey||!render)return
+  if(e.code==='KeyT'&&!e.repeat)$('#light').click()
   if(!playing){
     if(e.code==='Enter'&&document.activeElement===document.body)begin(false)
     return
@@ -228,7 +253,7 @@ function frame(now){
   requestAnimationFrame(frame)
   if(dialog.open)return
   if(!playing){
-    if(dirty)render(r,'title',null,0,true)
+    if(dirty)render(r,'title',null,0,true,[],light)
     dirty=false;return
   }
   let remaining=Math.max(0,Math.min(.12,(now-last)*.001));last=now
@@ -251,12 +276,12 @@ function frame(now){
     nextRead=0
   }
   if(now>=nextRead){update();nextRead=now+90}
-  render(r,view,guide?drops[index]:null,clock,reduce.matches,trail.nearby)
+  render(r,view,guide?drops[index]:null,clock,reduce.matches,trail.nearby,light)
 }
 try{
   const [data]=await Promise.all([fetch(new URL('./manhattan.json',import.meta.url)).then(r=>r.json()),ready])
   map=network(data);trail=buckTrail(map);draw=cartography(data,map);render=world(canvas,data,map)
-  title();render(r,'title',null,0,true);dirty=false
+  title();render(r,'title',null,0,true,[],light);dirty=false
   $('#load').hidden=true;$('#modes').hidden=false
   requestAnimationFrame(frame)
 }catch(error){

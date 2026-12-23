@@ -8,7 +8,7 @@ function rgb(color){
 }
 // A tile submits one mesh per material. Vertices have flat normals for hard edges.
 export class Batch{
-  constructor(materials){this.materials=materials;this.parts=new Map()}
+  constructor(materials){this.materials=materials;this.parts=new Map();this.lamps=[]}
   face(points,col,kind='solid',uv=[0,0,1,1]){
     if(!this.parts.has(kind))this.parts.set(kind,{p:[],colors:[],uv:[],index:[]})
     const part=this.parts.get(kind),base=part.p.length/3,color=rgb(col)
@@ -20,6 +20,9 @@ export class Batch{
       part.uv.push(x,y,u,y,u,v)
       if(points.length===4)part.uv.push(x,v)
     }
+  }
+  halo(point,color){
+    this.face([point,point,point,point],color,'halo')
   }
   // Oriented horizontal rectangle and solid box in street coordinates.
   box(x,y,z,w,h,d,col,dx=1,dz=0){
@@ -52,7 +55,8 @@ export class Batch{
       if(p.uv.length)geo.setAttribute('uv',new T.Float32BufferAttribute(p.uv,2))
       geo.setIndex(p.index);geo.computeVertexNormals()
       const mesh=new T.Mesh(geo,this.materials[kind])
-      mesh.castShadow=kind!=='street'&&kind!=='walk'
+      if(!['walk','street','solid','pool'].includes(kind))mesh.layers.enable(1)
+      mesh.castShadow=!['street','walk','pool','halo'].includes(kind)
       mesh.receiveShadow=true
       group.add(mesh)
     }
@@ -176,6 +180,7 @@ export function street(batch,road,detail){
     box(s,dir*2,5.72,.13,.14,(r+1)*2-4,0x344453)
     box(s,dir*2.36,4.46,.48,1.26,.55,0xffac12)
     box(s+dir*.25,dir*2.36,4.51,.065,1.17,.48,0x162238)
+    batch.halo(pos(s+dir*.36,dir*2.36,4.74),0x12ffa5)
     for(let j=0;j<3;j++)box(s+dir*.3,dir*2.36,4.6+j*.36,.06,.28,.28,j?0x42382a:0x26ffae)
     for(const face of [-1,1]){
       const sign=(u,h)=>pos(s+face*.12,t-u*face,h)
@@ -194,6 +199,21 @@ export function street(batch,road,detail){
       const point=(u,h)=>pos(s+face*.09,t-u*face,h)
       batch.face([point(-3,3.1),point(3,3.1),point(3,5.6),point(-3,5.6)],0xffffff,'union',batch.materials.banner(id))
     }
+  }
+  // Alternating fixtures leave space between the street trees.
+  for(let s=m+4,n=0;s<end-1;s+=32,n++){
+    const t=((i+n)%2?1:-1)*(r+1.25),arm=t-Math.sign(t)*3.6
+    box(s,t,0,.14,7.2,.14,0x434c56)
+    box(s,t,0,.31,.87,.31,0x252f41)
+    box(s,(t+arm)/2,7,.13,.17,3.7,0x424953)
+    box(s,arm,6.85,.68,.26,1.75,0x273544)
+    const lamp=pos(s,arm,6.77)
+    batch.face([pos(s-.31,arm-.76,6.84),pos(s-.31,arm+.76,6.84),
+      pos(s+.31,arm+.76,6.84),pos(s+.31,arm-.76,6.84)],0xfff4bc,'lamp')
+    batch.lamps.push(lamp)
+    batch.halo(lamp,0xffda89)
+    const mid=arm*.62
+    batch.face([pos(s-12,mid-7,.101),pos(s-12,mid+7,.101),pos(s+12,mid+7,.101),pos(s+12,mid-7,.101)],0xffb35b,'pool')
   }
   for(let s=m+9;s<end-7;s+=12+rand()*9){
     for(const t of [r+1.8,-r-1.8]){

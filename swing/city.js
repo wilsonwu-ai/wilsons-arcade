@@ -1,3 +1,4 @@
+import {roadShader,glassShader} from '../src/reflections.js'
 import {locals,loadLocals,logo} from '../src/locals.js'
 import * as THREE from '../assets/vendor/three.module.min.js'
 
@@ -774,22 +775,25 @@ function traffic(B,G,s,rand,chunk,tram){
 // The sun projects the east row of towers across the road. Their repeated
 // footprints and per-block heights give moving cars and walls the same
 // shadow boundaries without a shadow camera, render target or extra passes.
-function lightCity(mat,glow,heights){
+function lightCity(mat,glow,heights,reflection){
   const ambient={value:new THREE.Vector3()},sun={value:new THREE.Vector3()}
   const twilight={value:0}
   mat.onBeforeCompile=shader=>{
-    Object.assign(shader.uniforms,{ambient,sun,twilight,heights:{value:heights}})
+    Object.assign(shader.uniforms,reflection.uniforms,{ambient,sun,twilight,heights:{value:heights}})
     shader.vertexShader='varying vec3 avenue;\n'+shader.vertexShader.replace(
       '#include <begin_vertex>',
       '#include <begin_vertex>\n avenue=(modelMatrix*vec4(position,1.)).xyz;'
     )
     shader.fragmentShader=`
+      ${roadShader}
+      ${glassShader}
       varying vec3 avenue;
       uniform vec3 ambient, sun;
       uniform float twilight;
       uniform vec2 heights[10];
     `+shader.fragmentShader.replace('#include <color_fragment>',`
       #include <color_fragment>
+      if(underStreet&&avenue.y<.4)discard;
       float reach=max(0.,32.-avenue.x);
       float projection=mod(-avenue.z+reach*.85,1000.);
       float parcel=mod(projection,100.);
@@ -819,6 +823,13 @@ function lightCity(mat,glow,heights){
         float horizon=smoothstep(-.25,.34,-look.y);
         color+=mix(vec3(.10,.18,.33),vec3(.48,.73,1.),horizon)
           *(.08+.49*rim)*marker*(1.-twilight);
+      }
+      if(!underStreet && avenue.y<.021 && avenue.y>.01){
+        color=wetRoad(color,avenue,twilight,(base.g-.09)*6.);
+      }
+      if(!underStreet && vMapUv.y>.625 && abs(wall.y)<.1 && base.b>base.r*1.16){
+        vec3 glass=glassView(avenue,wall,look,twilight);
+        color=mix(color,glass,(.22+.39*rim)*(1.-marker));
       }
       float floorBounce=1.-smoothstep(0.,10.,avenue.y);
       color*=1.-.25*floorBounce*smoothstep(23.,33.,abs(avenue.x));
@@ -854,7 +865,7 @@ function cityRandom(){
   }
 }
 
-export function createCity(scene) {
+export function createCity(scene,reflection) {
   const rand=cityRandom()
   const {map,tiles:uv,paint}=makeAtlas(rand)
   const mat=new THREE.MeshBasicMaterial({map,vertexColors:true,side:THREE.DoubleSide,toneMapped:false})
@@ -931,7 +942,8 @@ export function createCity(scene) {
       }
     }
   }
-  const setLight=lightCity(mat,glow,heights)
+  for(const group of [...blocks,...cars])for(const mesh of group.children)mesh.layers.enable(1)
+  const setLight=lightCity(mat,glow,heights,reflection)
   setLight('day')
   update(0,0)
   return {update,setLight,setCity}

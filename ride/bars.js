@@ -2,12 +2,15 @@ import * as T from '../assets/vendor/three.module.min.js'
 
 // Separate lens keeps both grips visible on a portrait screen. All parts share
 // the same steering axis, except the fork crown and rider's forearms.
-export function handlebars(){
+export function handlebars(rearView){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(58,1,.01,5)
   const pivot=new T.Group(),bars=new T.Group()
   scene.add(pivot);pivot.add(bars)
   const sun=new T.DirectionalLight(0xffe3bf,3.7)
-  sun.position.set(2,4,-2);scene.add(sun,new T.HemisphereLight(0xeaf4ff,0x8ea7cc,1.82))
+  const streetlamp=new T.DirectionalLight(0xffc178,0)
+  scene.add(streetlamp)
+  const fill=new T.HemisphereLight(0xeaf4ff,0x8ea7cc,1.82)
+  sun.position.set(2,4,-2);scene.add(sun,fill)
   const silver=0x9da6b0,ink=0x151a22,rubber=0x22252a,blue=0x13327b,yellow=0xffbd04
   const mats=new Map(),up=new T.Vector3(0,1,0)
   const point=p=>new T.Vector3(...p)
@@ -63,6 +66,24 @@ export function handlebars(){
     oval(.264*s,-.016,.027,.027,.023,.036,ink)
     cable([[.267*s,.056,.035],[.296*s,.067,.029],[.346*s,.047,.039]],.0035,yellow)
   }
+  for(const s of [-1,1]){
+    rod([s*.19,.01,0],[s*.197,.08,-.02],.009,ink)
+    rod([s*.197,.08,-.02],[s*.279,.132,-.025],.006,silver)
+    oval(s*.292,.148,-.036,.067,.057,.019,ink)
+    const rim=add(new T.TorusGeometry(.061,.004,8,36),silver)
+    rim.position.set(s*.292,.148,-.014);rim.scale.y=.85
+    // Horizontally reversed crops preserve left and right for the rider.
+    const lens=new T.CircleGeometry(.059,44)
+    const uv=lens.attributes.uv
+    for(let j=0;j<uv.count;j++){
+      const x=uv.getX(j)-.5,y=uv.getY(j)-.5
+      const curve=1.+.44*(x*x+y*y)
+      uv.setXY(j,.5-s*.162-x*.43*curve,.49+y*.77*curve)
+    }
+    const mirror=new T.Mesh(lens,new T.MeshBasicMaterial({map:rearView,color:0xe0eeff}))
+    mirror.position.set(s*.292,.148,-.01);mirror.scale.y=.85
+    bars.add(mirror)
+  }
   rod([-.148,0,0],[-.148,.03,0],.012,ink)
   oval(-.148,.038,0,.032,.026,.032,silver)
   oval(-.148,.063,0,.007,.004,.007,ink)
@@ -74,12 +95,21 @@ export function handlebars(){
   const display=new T.Mesh(new T.PlaneGeometry(.081,.071),new T.MeshBasicMaterial({map:tex}))
   computer.add(display);display.position.z=.013
   let last=''
-  return (renderer,r,reduced,pan,tilt)=>{
+  return (renderer,r,reduced,pan,tilt,light,lamp)=>{
+    streetlamp.intensity=0
+    if(lamp&&light!=='day'){
+      const x=lamp[0]-r.x,z=lamp[2]-r.z,s=Math.sin(r.yaw),c=Math.cos(r.yaw)
+      streetlamp.position.set(x*c+z*s,5,z*c-x*s)
+      streetlamp.intensity=(light==='night'?3.5:1.7)*Math.max(0,1-(x*x+z*z)/196)**2
+    }
+    const night=light==='night'
+    sun.color.setHex(night?0x8ebaff:light==='sunset'?0xff9c57:0xffe3bf)
+    sun.intensity=night?1.4:3.7;fill.intensity=night?.62:1.82
     mats.get(yellow).color.set(r.paint??yellow)
     const speed=Math.round(r.speed*2.237)
-    if(last!==speed){
-      last=speed;ctx.fillStyle='#c2d3ba';ctx.fillRect(0,0,256,222)
-      ctx.textAlign='center';ctx.fillStyle='#192029';ctx.font='bold 35px sans-serif'
+    if(last!==light+speed){
+      last=light+speed;ctx.fillStyle=night?'#061622':'#c2d3ba';ctx.fillRect(0,0,256,222)
+      ctx.textAlign='center';ctx.fillStyle=night?'#65ffed':'#192029';ctx.font='bold 35px sans-serif'
       ctx.fillText('LOCAL 3',128,40);ctx.font='bold 123px monospace'
       ctx.fillText(String(speed).padStart(2,'0'),128,156)
       ctx.font='bold 32px sans-serif';ctx.fillText('MPH',128,203);tex.needsUpdate=true

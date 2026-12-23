@@ -1,4 +1,5 @@
-import {flightCamera,gloves} from './pov.js'
+import {pavementReflection} from '../src/reflections.js'
+import {chase} from './chase.js'
 import {landmarks} from './landmarks.js'
 import * as THREE from '../assets/vendor/three.module.min.js'
 import {atmosphere} from './sky.js'
@@ -161,10 +162,9 @@ function ribbon(scene,color,feet) {
   }
 }
 
-function racer(scene,id,suit=0,camera=null) {
+function racer(scene,id,suit=0) {
   const model=makeRider(id,suit)
   scene.add(model.root)
-  const hands=camera?gloves(camera,model):null
   const color=suit?0xff3054:palette[id]
   const beam=new THREE.Group()
   const geometry=new THREE.CylinderGeometry(1,1,1,6,1,true)
@@ -180,14 +180,12 @@ function racer(scene,id,suit=0,camera=null) {
   const from=new THREE.Vector3(), to=new THREE.Vector3(), dir=new THREE.Vector3()
   const pose={time:0,grip:0,dive:0,turn:0,roll:0}
 
-  return (p,player,first=false,reach=0)=>{
+  return (p,player)=>{
     // Hide opponents that would pass directly between the chase camera and hero.
     const ahead=p && p.d-player.d
     const visible=!!p && ahead>-7 && ahead<260 &&
       (!id || ahead>1 || Math.hypot(p.x-player.x,p.y-player.y)>2.1)
-    const pov=first&&id===0
-    const socket=hands?.(visible&&pov,p,reach)
-    model.root.visible=visible&&!pov
+    model.root.visible=visible
     beam.visible=visible && !!p.grip
     if (!visible) return tail(p,false)
     model.root.position.set(p.x,p.y,-p.d)
@@ -197,16 +195,15 @@ function racer(scene,id,suit=0,camera=null) {
     pose.roll=p.roll
     pose.grip=p.grip
     model.pose(pose)
-    tail(p,!pov&&!p.roll && p.time>0 && !p.stun)
+    tail(p,!p.roll && p.time>0 && !p.stun)
     if (!p.grip) return
-    const hand=pov?socket:model.hands?.[p.grip<0?0:1]
+    const hand=model.hands?.[p.grip<0?0:1]
     if(hand) hand.getWorldPosition(from)
     else from.set(p.x+p.grip*.65,p.y+1.05,-p.d)
     to.set(p.ax,p.ay,-p.ad)
     dir.subVectors(to,from)
     beam.position.lerpVectors(from,to,.5)
-    const thickness=pov?.24:1
-    beam.scale.set(thickness,dir.length(),thickness)
+    beam.scale.y=dir.length()
     beam.quaternion.setFromUnitVectors(up,dir.normalize())
   }
 }
@@ -248,25 +245,6 @@ function streaks(camera) {
       verts.setXYZ(i*3+2,x*(q+size)+r*y,y*(q+size)-r*x,-1)
     }
     verts.needsUpdate=true
-  }
-}
-
-function chase(camera) {
-  let pitch=-.94, bank=0, shift=0
-  return (p,dt,reduced)=>{
-    const smooth=1-Math.exp(-dt*6)
-    const launch=clamp(1-p.time/2.5,0,1)
-    const angle=clamp(Math.atan2(p.vy,p.v)*.58,-.7,.27)
-    if (p.time===0) { pitch=-.94; bank=0; shift=0 }
-    pitch+=(angle*(1-launch)-.94*launch-pitch)*smooth
-    bank+=(-p.vx*.005-bank)*smooth
-    shift+=(p.vx*.048-shift)*smooth
-    const speed=clamp((Math.hypot(p.v,p.vy)-40)/60,0,1)
-    const distance=reduced?6.5:6.1+.7*launch+.45*speed
-    const fov=(reduced?68:62+speed*12+5*p.flash)+(camera.aspect<1 ? 10 : 0)
-    if (camera.fov!==fov) { camera.fov=fov; camera.updateProjectionMatrix() }
-    camera.position.set(p.x-shift,p.y-distance*Math.sin(pitch),-p.d+distance*Math.cos(pitch))
-    camera.rotation.set(pitch+.132,-shift*.12,reduced?0:bank,'YXZ')
   }
 }
 
@@ -316,7 +294,8 @@ export function createRace(canvas,renderer=createRenderer(canvas)) {
   const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(62,1,.1,1300)
   scene.add(camera)
   const sky=atmosphere(scene)
-  const city=createCity(scene)
+  const reflection=pavementReflection(.017)
+  const city=createCity(scene,reflection)
   const landmark=landmarks(scene,true)
   function setCity(code){
     city.setCity(code)
@@ -327,9 +306,8 @@ export function createRace(canvas,renderer=createRenderer(canvas)) {
     city.setLight(mode)
   }
   const track=course(scene), follow=chase(camera), lines=streaks(camera)
-  const eyes=flightCamera(camera)
-  const racers=Array.from({length:7},(_,i)=>racer(scene,i,0,i?null:camera))
-  const suits=[racers[0],racer(scene,0,1,camera),racer(scene,0,2,camera)]
+  const racers=Array.from({length:7},(_,i)=>racer(scene,i))
+  const suits=[racers[0],racer(scene,0,1),racer(scene,0,2)]
   let runners, other, remainder, width=0, height=0
   const step=1/120
   function reset(suit=0) {
@@ -372,7 +350,6 @@ export function createRace(canvas,renderer=createRenderer(canvas)) {
       if(gap<7) guest={...other,x:other.x+2.65*clamp((7-gap)/5,0,1)}
     }
     follow(p,dt,input.reduced)
-    const reach=eyes(p,dt,input.first,input.reduced)
     sky.clock.value=p.time
     landmark.position(p.d)
     city.update(p.d,p.time)
@@ -382,9 +359,10 @@ export function createRace(canvas,renderer=createRenderer(canvas)) {
     let place=1
     for(let i=0;i<7;i++) {
       const q=input.shift&&i>0?null:i===6 ? packet : runners[i]
-      racers[i](i===6 ? guest : q,p,input.first,reach)
+      racers[i](i===6 ? guest : q,p)
       if (q && i>0 && (q.finished ? !p.finished || q.time<p.time : q.d>p.d)) place++
     }
+    reflection.capture(renderer,scene,camera)
     renderer.render(scene,camera)
     return {runners,guest,next:p.next,distance:p.d,speed:Math.round(3.6*Math.hypot(p.v,p.vy,p.vx)),rings:p.rings,
       place,total:other?7:6,time:p.time,finished:p.finished,rider:snapshot(p),
@@ -401,6 +379,7 @@ export function createRace(canvas,renderer=createRenderer(canvas)) {
       }
     })
     for (const asset of assets) asset.dispose()
+    reflection.dispose()
     renderer.dispose()
   }
   return {reset,frame,dispose,setLight,setCity}

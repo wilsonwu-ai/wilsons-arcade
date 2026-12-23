@@ -111,3 +111,15 @@ output:empty{display:none}
  #wallet{top:57px}
  #gain{top:106px;min-height:auto}
 }
+#daylight{display:grid;grid-template-columns:repeat(3,1fr);gap:.28em;border:1px solid #ffffff55;border-radius:9px;background:#071734ea;padding:.23em}
+#daylight button{border-radius:6px;padding:.52em .2em;min-height:32px}
+#daylight [aria-pressed=true]{color:var(--navy);background:var(--cyan)}
+@media(max-aspect-ratio:1/1){
+ #start section{bottom:max(2.5dvh,env(safe-area-inset-bottom))}
+ #modes{gap:.57em}
+ #hud .tools{font-size:clamp(11px,3.3vw,16px);gap:.36em}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #start section{transform:translateY(-42%);font-size:2.58dvh}
+ #daylight button{min-height:24px}
+}

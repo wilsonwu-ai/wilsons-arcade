@@ -10,6 +10,8 @@ Ride across Manhattan with Wilson or swing to a union job site in Toronto, New Y
 
 Wilson rides for IBEW Local 3 in his blue number 8 kit. Start at Flatiron or select **Start in Flatiron** to pick a street on the map. The seven shortcuts include Times Square, Central Park, Wall Street, Harlem, Union Square and the Hudson River.
 
+Choose **Day**, **Sunset** or [**Night**](https://wilsonwu-ai.github.io/wilsons-arcade/ride.html?light=night) before starting, or tap the sun or moon during a ride. The two handlebar mirrors show traffic behind Wilson. After dark, the bike light follows the front wheel and the display switches to a dark background.
+
 **Free ride** has no timer. Tap the minimap to move to another street. Drag the view to look up at a tower or down a side street, then release to face forward.
 
 Use **Cruise** to pedal continuously and steer with one finger. Brake or tap Cruise again to switch it off. Coasting slows the bike naturally. If you reach a curb, release the steering controls to let Wilson turn back onto the street.
@@ -32,6 +34,7 @@ Ride through the gold coins on the street or follow the gold dots on the minimap
 | Toggle Cruise | C | Tap Cruise |
 | Steer, even at rest | A / D or left / right | Hold a turn arrow |
 | Switch between handlebars and chase view | V | Camera button |
+| Change time of day | T | Sun or moon button |
 | Ring the bell | B | Bell button |
 | Return to the street center | R | Pause, then Recenter |
 | Pause | Esc or P | Pause button |
@@ -46,7 +49,7 @@ The streets span about 1,093 km, with 43,900 building outlines. The game flatten
 
 [Play the Spiderverse selection](https://wilsonwu-ai.github.io/wilsons-arcade/tether.html)
 
-Race in first person with your courier’s gloves in view. Your gaze follows the direction of flight and steadies as the line pulls tight. Press **C** during a race or job approach, or tap **POV** or **Chase**, to switch cameras. Each browser remembers the choice. Reduced motion disables speed lines and first-person camera roll.
+Try [New York at night](https://wilsonwu-ai.github.io/wilsons-arcade/tether.html?city=nyc&light=night) to see the street reflections. The third-person camera follows behind your courier during races, demos and swings to job sites. Reduced motion keeps the horizon level, fixes the field of view and disables speed lines.
 
 Your first solo race or swing to a job opens a three-step tutorial. Try holding a line, releasing on the upswing and steering into a gold ring. You can skip it or replay it from **Tutorial** on the main menu. The controls stay on screen during play. At the finish, click or tap **Race again** or press Enter with it selected. Holding or releasing Space on the results screen won’t start a new race.
 
@@ -64,7 +67,7 @@ The amber arrow shows which way to steer for the next ring. Two cyan arrows mean
 
 Choose **Race a friend** in Neon Tether. Create a room, then give one trusted friend the invite link or eight-character code. The host keeps the tab open. The public PeerJS service introduces the two browsers, which exchange gameplay data over WebRTC. Direct connections can expose network addresses to the other player and may fail behind restrictive firewalls. No account is required. This is casual play without server-side adjudication. Both sides need an active tab. Live games keep running while the menu is open.
 
-Press Esc for the in-game menu or M to toggle audio. Sound, camera choices, city, light, suit, supported crews, job stars and best times are kept in local browser storage.
+Press Esc for the in-game menu or M to toggle audio. Sound, bike camera, city, light, suit, supported crews, job stars and best times are kept in local browser storage.
 
 ## Development
 
@@ -76,6 +79,8 @@ npm start
 ```
 
 Open [the local arcade](http://127.0.0.1:8746/). GitHub Pages serves the root of main. All play assets use relative paths. No package installation or build is required.
+
+Both games render a second, lower-resolution view of the city beneath the pavement to reflect the street scene. The shaders soften these reflections over rough asphalt and use a simplified skyline for window glass. Union Ride shares one rear camera between the two mirrors.
 
 Three.js renders both games. The bike and swinging simulations use steps of at most 1/120 second. The bike loads the bundled map once and builds 128 m tiles near the rider. Web Audio generates speed-sensitive wind, the bell and feedback sounds. The menu chevrons come from the editable Rive project in `strike/`. Run `rive strike` for a live preview or `sh strike/render.sh` with the Rive CLI and FFmpeg to rebuild the sprite sheet.
 

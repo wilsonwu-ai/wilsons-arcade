@@ -4,8 +4,9 @@ import {cities,shifts,assigned,matchesCrew} from './jobs.js'
 
 const lights=['day','sunset','night']
 const cityKeys=Object.keys(cities)
-const city=get('tether.city','toronto')
-const light=get('tether.light','day')
+const preset=new URLSearchParams(location.search)
+const city=cityKeys.includes(preset.get('city'))?preset.get('city'):get('tether.city','toronto')
+const light=lights.includes(preset.get('light'))?preset.get('light'):get('tether.light','day')
 const suit=Number(get('tether.suit','2'))
 export const config={
   city:cityKeys.includes(city)?city:'toronto',

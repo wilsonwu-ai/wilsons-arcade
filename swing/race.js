@@ -50,7 +50,7 @@ function guide(done){
   panel('Controls','<p>Hold Space or press the street to swing. Release to dive. Steer with A and D, the arrow keys or a sideways drag.</p>'+
     '<p>Union jobs · Swing to the crew, then tap or press Space when the white line enters the green zone. Get all three drops right on the first try for three stars.</p>'+
     '<p>Race · Beat five rivals over 2 km. Aim toward the amber arrow. Two cyan arrows mean you’re lined up horizontally. Release on the upswing to boost.</p><p>Consecutive rings earn 1, 2, 3, 4, then 5 Union Bucks each. Spend them in Union Ride NYC.</p>'+
-    '<small>C changes cities in the menu. During a swing, C switches between first-person and chase cameras. T changes light and V switches suits. M toggles sound. Esc pauses solo play.</small>'+action('done','Got it'),done,{done})
+    '<small>C changes cities in the menu. T changes light and V switches suits. M toggles sound. Esc pauses solo play.</small>'+action('done','Got it'),done,{done})
 }
 function leave(){
   link.close()
@@ -97,7 +97,7 @@ function start(live,assignment=null,direct=false,watch=false){
   chain=ringChain();purse.hidden=!!job||demo
   game.classList.toggle('on-job',!!job)
   dispatch.hidden=skip.hidden=!job
-  viewButton.hidden=false;work.hidden=true;$('.racing').hidden=false
+  work.hidden=true;$('.racing').hidden=false
   if(job){
     set($('#dispatch b'),job.title)
     set($('#dispatch span'),job.crew)
@@ -113,7 +113,7 @@ function start(live,assignment=null,direct=false,watch=false){
     race.setCity(config.city)
     race.setLight(config.light)
     race.reset(config.suit)
-    prev=race.frame(0,{first,reduced:reduced.matches,shift:job?.distance})
+    prev=race.frame(0,{reduced:reduced.matches,shift:job?.distance})
   }catch(err){
     console.error(err)
     leave()
@@ -146,7 +146,7 @@ function update(q){
 }
 
 function arrive(ringsCollected){
-  viewButton.hidden=true;clear();atSite=true;countdown=0
+  clear();atSite=true;countdown=0
   dispatch.hidden=skip.hidden=$('.racing').hidden=true
   work.hidden=false
   site??=jobStage(renderer)
@@ -248,7 +248,7 @@ function render(now){
   }
   const held=pointer!==0||keys.has('Space')
   const steer=Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'))
-  const q=race.frame(countdown?0:dt,{first,reduced:reduced.matches,hold:held,steer:steer||drag,demo,shift:job?.distance},remote)
+  const q=race.frame(countdown?0:dt,{reduced:reduced.matches,hold:held,steer:steer||drag,demo,shift:job?.distance},remote)
   if(job&&q.distance>=job.distance){arrive(q.rings);return}
   if(online&&(now-transmit>32||q.finished)){
     link.send(q.rider);transmit=now
@@ -329,20 +329,6 @@ for(const {id,angle} of vestViews){
 }
 $('#return').onclick=()=>inspect(null)
 addEventListener('load',()=>{needsFrame=true})
-let first=get('tether.camera','first')==='first'
-const viewButton=document.createElement('button')
-viewButton.className='tool camera'
-function labelView(){
-  viewButton.textContent=first?'POV':'Chase'
-  viewButton.title=first?'Switch to chase camera (C)':'Switch to first person (C)'
-  viewButton.setAttribute('aria-label',viewButton.title)
-}
-viewButton.onclick=()=>{
-  first=!first;labelView();save('tether.camera',first?'first':'chase')
-  viewButton.blur();sound('tick')
-}
-labelView()
-$('.hud-tools').append(viewButton)
 tool($('.hud-tools'),'pause','Pause or leave',pause)
 skip.onclick=()=>arrive(prev.rings)
 align.onclick=drop
@@ -373,7 +359,6 @@ addEventListener('keyup',guardResult,true)
 addEventListener('keydown',e=>{
   if(!playing||$('dialog').open||e.ctrlKey||e.metaKey||e.altKey)return
   if(e.code==='Escape'||e.code==='KeyP'){e.preventDefault();if(!e.repeat)pause();return}
-  if(!atSite&&e.code==='KeyC'&&!e.repeat){viewButton.click();return}
   if(atSite&&e.code==='Space'){e.preventDefault();if(!e.repeat)drop();return}
   if(['ArrowLeft','ArrowRight','KeyA','KeyD','Space'].includes(e.code)){
     e.preventDefault();keys.add(e.code)

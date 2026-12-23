@@ -26,6 +26,11 @@
       <div id="modes" hidden>
         <button class="action" id="free">Free ride <span>Collect Union Bucks</span></button>
         <button class="action" id="run">Union run <span>5 deliveries</span></button>
+        <div id="daylight" role="group" aria-label="Time of day">
+          <button data-light="day">Day</button>
+          <button data-light="sunset">Sunset</button>
+          <button data-light="night">Night</button>
+        </div>
         <button id="spawn">Start in <b>Flatiron</b></button>
       </div>
     </section>
@@ -33,6 +38,7 @@
   <section id="hud" aria-label="Ride controls" hidden>
     <div id="location"><h2></h2><div id="reading"></div></div>
     <div class="tools">
+      <button class="tool" id="light" aria-label="Change time of day"></button>
       <button class="tool" id="bell" aria-label="Ring bell" title="Ring bell (B)">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 18h16l-2-4V9a6 6 0 0 0-12 0v5zM10 21h4M12 1v2"/></svg>
       </button>

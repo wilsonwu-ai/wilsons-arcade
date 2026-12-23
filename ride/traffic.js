@@ -47,6 +47,17 @@ function sedan(materials,color,taxi){
     for(const s of [-1,1])for(let i=0;i<9;i++)b.box(-.78+i*.17,.57+i%2*.085,s*.954,.16,.086,.01,0x1f2028)
   }
   const mesh=b.finish().children[0]
+  mesh.layers.enable(1)
+  const lights=new Batch(materials)
+  for(const side of [-1,1]){
+    lights.halo([2.4,.7,side*.59],0xfff3dc)
+    lights.halo([-2.41,.69,side*.57],0xff1509)
+  }
+  for(const [front,end,color] of [[1,12,0xfff1c6],[-1,-5,0xff2514]]){
+    lights.face([[front,.116,-2.8],[front,.116,2.8],[end,.116,2.8],[end,.116,-2.8]],color,'pool')
+  }
+  const beams=lights.finish()
+  beams.name='lights';mesh.add(beams)
   const shadow=new T.Mesh(new T.PlaneGeometry(4.8,1.94),new T.MeshBasicMaterial({color:0x151422,transparent:true,opacity:.42,depthWrite:false}))
   shadow.rotation.x=-Math.PI/2;shadow.position.y=.094;mesh.add(shadow)
   return mesh
@@ -75,6 +86,7 @@ export function traffic(scene,materials){
   const kinds=[0xffb300,0x31465b,0xe4e5df,0x912416,0x222732,0xa9b4c4].map((c,i)=>sedan(materials,c,i===0))
   const cars=Array.from({length:32},(_,i)=>{
     const mesh=kinds[i%3===0?0:i%kinds.length].clone()
+    mesh.getObjectByName('lights').visible=i<13
     mesh.visible=false;scene.add(mesh)
     return {mesh,road:null,v:i<13?7+rand()*5.2:0}
   })
