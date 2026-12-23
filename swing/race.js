@@ -1,5 +1,6 @@
 import {$,get,save,sound,airflow,tool,room,panel,action,closePanel,touch} from '../src/shared.js'
-import {LENGTH,gates} from './physics.js'
+import {wallet,ringChain} from '../src/union.js'
+import {LENGTH,gates,canBoost} from './physics.js'
 import {createRace,createRenderer} from './game.js'
 import {rooftop,profileAngle} from './roof.js'
 import {jobStage} from './site.js'
@@ -10,6 +11,9 @@ import {courseMap} from './map.js'
 
 const home=$('#home'),game=$('#game'),canvas=$('#street')
 const strip=$('.strip'),callout=$('.callout'),meters=$('.meters'),progress=$('.progress span')
+const bank=wallet(get,save),purse=$('#purse')
+addEventListener('storage',e=>{if(e.key==='arcade.union')bank.refresh()})
+let chain
 const speed=$('.speed'),rings=$('.rings'),place=$('.position b'),total=$('.position span')
 const work=$('#work'),dispatch=$('#dispatch'),skip=$('#skip'),align=$('.align')
 const target=$('.target'),cursor=$('.track i'),feedback=$('.feedback')
@@ -45,7 +49,7 @@ function show(text,duration){
 function guide(done){
   panel('Controls','<p>Hold Space or press the street to swing. Release to dive. Steer with A and D, the arrow keys or a sideways drag.</p>'+
     '<p>Union jobs · Swing to the crew, then tap or press Space when the white line enters the green zone. Get all three drops right on the first try for three stars.</p>'+
-    '<p>Race · Beat five rivals over 2 km. Fly through gold rings and release on the upswing to boost.</p>'+
+    '<p>Race · Beat five rivals over 2 km. Aim toward the amber arrow. Two cyan arrows mean you’re lined up horizontally. Release on the upswing to boost.</p><p>Consecutive rings earn 1, 2, 3, 4, then 5 Union Bucks each. Spend them in Union Ride NYC.</p>'+
     '<small>C changes cities in the menu. During a swing, C switches between first-person and chase cameras. T changes light and V switches suits. M toggles sound. Esc pauses solo play.</small>'+action('done','Got it'),done,{done})
 }
 function leave(){
@@ -72,6 +76,8 @@ function result(q){
   panel(q.place===1?'Victory!':rank+' place',
     '<p class="finish">'+format(q.time)+'　·　'+q.rings+' / '+gates.length+' rings</p>'+
     '<p>'+(best?'New personal best!':'Best time　'+format(old))+'</p>'+
+    '<p>Longest streak · '+chain.best+' ring'+(chain.best===1?'':'s')+'<br>+'+chain.total+' Union Buck'+(chain.total===1?'':'s')+' · '+bank.balance+' in wallet</p>'+
+    '<small>Tap your balance in Union Ride NYC to unlock bike colors.</small>'+
     (online?'<small>Your friend '+(remote?.finished?'finished in '+format(remote.time)+'.':'is still racing. Stay here to keep their connection open.')+'</small>':action('again','Race again'))+
     action('home','Main menu',!online),null,{...(!online?{again:()=>start(false)}:{}),home:leave})
 }
@@ -88,6 +94,7 @@ function start(live,assignment=null,direct=false,watch=false){
   clear();remote=null;online=live
   playing=true;paused=false;transmit=0
   job=assignment;demo=watch;crew=chosenCrew();atSite=false
+  chain=ringChain();purse.hidden=!!job||demo
   game.classList.toggle('on-job',!!job)
   dispatch.hidden=skip.hidden=!job
   viewButton.hidden=false;work.hidden=true;$('.racing').hidden=false
@@ -130,6 +137,11 @@ function update(q){
   set(meters,job?Math.ceil(Math.max(0,limit-q.distance))+' m to crew':Math.floor(q.distance)+' / '+LENGTH+' m')
   set(speed,q.speed+' km/h')
   set(rings,q.rings+' / '+gates.length)
+  if(!purse.hidden){
+    const boost=canBoost(q.rider)
+    purse.classList.toggle('ready',boost)
+    set(purse,boost?'Release!':'+'+chain.total+' Buck'+(chain.total===1?'':'s'))
+  }
   radar(q,limit,job)
 }
 
@@ -241,9 +253,16 @@ function render(now){
   if(online&&(now-transmit>32||q.finished)){
     link.send(q.rider);transmit=now
   }
+  if(!job&&!demo&&q.next!==prev.next){
+    const pay=chain.cross(q.rings>prev.rings)
+    if(pay)bank.earn(pay)
+  }
   if(q.stunned&&!prev.stunned){
     sound('bump');show('Hold to swing!',.8)
-  }else if(q.rings>prev.rings){sound('ring');show(job?'+1 assist':'Boost!',.38)}
+  }else if(q.rings>prev.rings){
+    sound('ring')
+    show(job?'+1 assist':demo?'Boost!':chain.count>1?chain.count+' in a row!':'Boost! +1',.58)
+  }
   else if(q.boost>prev.boost){sound('burst');show('Trick boost!',.48)}
   else if(q.grip&&!prev.grip)sound('burst')
   airflow(countdown||document.hidden?0:q.speed/328)

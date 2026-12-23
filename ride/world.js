@@ -5,6 +5,7 @@ import {atmosphere} from '../swing/sky.js'
 import {random,materials} from './paint.js'
 import {Batch,building,street,tree} from './blocks.js'
 import {cyclist} from './wilson.js'
+import {mint} from './mint.js'
 import {distance} from './streets.js'
 
 const SIZE=128
@@ -68,28 +69,38 @@ function tiles(data,map,scene){
   }
   const cars=traffic(scene,materialsSet),people=walkers(scene)
   function animate(r,t,roads){cars(r,t,roads);people(r,t,roads)}
-  let localRoads=[]
-  let previous=''
-  return (rider,t)=>{
+  let localRoads=[],previous='',pending=[]
+  function remove(id){
+    const old=loaded.get(id)
+    if(!old)return
+    scene.remove(old.mesh)
+    for(const child of old.mesh.children)child.geometry.dispose()
+    loaded.delete(id)
+  }
+  return (rider,t,title)=>{
     const x=Math.floor(rider.x/SIZE),z=Math.floor(rider.z/SIZE),center=x+','+z
-    if(previous===center)return animate(rider,t,localRoads)
-    previous=center
-    const keep=new Map()
-    for(let u=-4;u<=4;u++)for(let v=-4;v<=4;v++){
-      const id=(x+u)+','+(z+v)
-      if(index.has(id))keep.set(id,Math.abs(u)<=2&&Math.abs(v)<=2)
-    }
-    for(const [id,{mesh,near}] of loaded){
-      if(!keep.has(id)||(!near&&keep.get(id))){
-        scene.remove(mesh)
-        for(const child of mesh.children)child.geometry.dispose()
-        loaded.delete(id)
+    if(previous!==center){
+      previous=center
+      const keep=new Set()
+      pending=[];localRoads=[]
+      for(let u=-4;u<=4;u++)for(let v=-4;v<=4;v++){
+        const id=(x+u)+','+(z+v)
+        if(!index.has(id))continue
+        const radius=Math.max(Math.abs(u),Math.abs(v)),near=radius<=2
+        keep.add(id)
+        if(!loaded.has(id)||(near&&!loaded.get(id).near))pending.push({id,near,radius})
+        if(near)localRoads.push(...index.get(id).roads)
       }
+      for(const id of loaded.keys())if(!keep.has(id))remove(id)
+      pending.sort((a,b)=>a.radius-b.radius)
     }
-    localRoads=[]
-    for(const [id,near] of keep){
-      if(!loaded.has(id))build(id,near)
-      if(near)localRoads.push(...index.get(id).roads)
+    // Keep the previous low-detail tile until the new one is ready. Spread
+    // distant work across frames instead of blocking a whole street crossing.
+    const until=performance.now()+2
+    while(pending.length){
+      const {id,near}=pending.shift()
+      remove(id);build(id,near)
+      if(!title&&pending[0]?.radius>1&&performance.now()>=until)break
     }
     animate(rider,t,localRoads)
   }
@@ -123,7 +134,7 @@ export function world(canvas,data,map){
   sun.castShadow=true;sun.shadow.mapSize.set(1536,1536)
   Object.assign(sun.shadow.camera,{left:-60,right:60,top:60,bottom:-60,near:5,far:490})
   sun.shadow.normalBias=.08;sun.shadow.bias=-.00015
-  const load=tiles(data,map,scene),goal=waypoint(scene)
+  const load=tiles(data,map,scene),goal=waypoint(scene),money=mint(scene)
   const rider=cyclist();scene.add(rider.root)
   let w,h,drag,pan=0,tilt=0
   canvas.onpointerdown=e=>{
@@ -138,21 +149,22 @@ export function world(canvas,data,map){
   }
   canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
   canvas.oncontextmenu=e=>e.preventDefault()
-  function render(r,view,target,t,reduced){
+  function render(r,view,target,t,reduced,coins=[]){
     if(w!==innerWidth||h!==innerHeight){
       w=innerWidth;h=innerHeight
       camera.aspect=w/h
       renderer.setPixelRatio(Math.min(1.6,devicePixelRatio,Math.sqrt(2100000/(w*h))))
       renderer.setSize(w,h,false)
     }
-    load(r,t)
     const title=view==='title',follow=view==='chase',aspect=w/h
+    load(r,t,title)
+    money(r,coins,t,reduced)
     const back=title?4.45:follow?4.45:0
     const s=Math.sin(r.yaw),c=Math.cos(r.yaw)
     const v=reduced?0:r.speed/13
     camera.fov=(title?49:follow?59:67)+(aspect<1?12:0)+v*5
     camera.updateProjectionMatrix()
-    camera.position.set(r.x-s*back,(title?1.36:follow?2.17:1.65)+Math.sin(r.mileage*2.08)*v*.022,r.z+c*back)
+    camera.position.set(r.x-s*back,(title?1.36:follow?2.17:1.65)+Math.sin(r.crank*2)*v*.022,r.z+c*back)
     camera.rotation.set(title?(aspect>1?.028:-.23):follow?-.135:-.015,-r.yaw+(title&&aspect>1?.31:0),-.036*r.steer*v,'YXZ')
     if(!drag){pan*=reduced?0:.84;tilt*=reduced?0:.84}
     if(!title){camera.rotation.y+=pan;camera.rotation.x+=tilt}

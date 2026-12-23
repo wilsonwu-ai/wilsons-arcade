@@ -89,6 +89,12 @@ export function building(batch,row,detail){
       const panel=Math.floor(rand()*4),left=(panel%2)*.5,top=1-Math.floor(panel/2)*.5
       batch.face([screen(0,5),screen(size,5),screen(size,size+5),screen(0,size+5)],0xffffff,'billboard',
         [left+.496,top-.496,left+.004,top-.004])
+    }else if(detail&&len>13&&h>11&&Math.abs(x*13+v*11)%7<2){
+      const width=Math.min(18,len-1,(h-5)*2.4)
+      const point=(s,y)=>[(x+u)/2+((u-x)*s+(v-z)*.22)/len,y,(z+v)/2+((v-z)*s-(u-x)*.22)/len]
+      const left=width/2,right=-left,top=5+width/2.4
+      batch.face([point(left,5),point(right,5),point(right,top),point(left,top)],0xffffff,'union',
+        batch.materials.banner(Math.round(x+3*v)))
     }
     if(detail&&!mirror)wall(h,h+.5,0x65554f)
   }
@@ -174,6 +180,19 @@ export function street(batch,road,detail){
     for(const face of [-1,1]){
       const sign=(u,h)=>pos(s+face*.12,t-u*face,h)
       batch.face([sign(-2.2,3.5),sign(2.2,3.5),sign(2.2,4.12),sign(-2.2,4.12)],0xffffff,'sign',batch.materials.label(cross.name))
+    }
+  }
+  // Bracket signs face both directions, clear of the cycle lane.
+  if(l>=45&&(i%3===0||road.name==='5th Ave')){
+    // Put the Local 3 departure sign at the north end of the starting block.
+    const flatiron=a.x===879&&a.z===938&&road.name==='5th Ave'
+    const t=(flatiron?1:-1)*(r+1.35),s=flatiron?l-2:l*.5
+    box(s,t,0,.16,5.6,.16,0x27384a)
+    box(s,t,3.1,.16,2.5,6,0x142d40)
+    const id=flatiron?0:Math.floor(i/3)
+    for(const face of [-1,1]){
+      const point=(u,h)=>pos(s+face*.09,t-u*face,h)
+      batch.face([point(-3,3.1),point(3,3.1),point(3,5.6),point(-3,5.6)],0xffffff,'union',batch.materials.banner(id))
     }
   }
   for(let s=m+9;s<end-7;s+=12+rand()*9){

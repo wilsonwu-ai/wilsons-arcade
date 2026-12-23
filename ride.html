@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
   <title>Union Ride NYC · Wilson’s Arcade</title>
-  <meta name="description" content="Explore Manhattan from the handlebars of Wilson’s bike. Ride for Local 3 and deliver supplies to five New York crews.">
+  <meta name="description" content="Explore Manhattan from the handlebars of Wilson’s bike. Collect Union Bucks, customize your bike and deliver supplies to five New York crews.">
   <meta name="theme-color" content="#071331">
   <link rel="icon" href="./assets/pad.svg">
   <link rel="stylesheet" href="./style.css">
@@ -21,10 +21,10 @@
     <section>
       <div class="brand"><img src="./assets/pad.svg" alt="">Wilson’s <span>Arcade</span></div>
       <h1>Union <strong>Ride</strong><small>NYC</small></h1>
-      <p>Ride Manhattan with Wilson &nbsp; / &nbsp; Local 3</p>
+      <p>Wilson &nbsp; / &nbsp; Local 3 &nbsp; / &nbsp; Manhattan</p>
       <div id="load" role="status">Loading Manhattan…</div>
       <div id="modes" hidden>
-        <button class="action" id="free">Free ride<i class="arrows"></i></button>
+        <button class="action" id="free">Free ride <span>Collect Union Bucks</span></button>
         <button class="action" id="run">Union run <span>5 deliveries</span></button>
         <button id="spawn">Start in <b>Flatiron</b></button>
       </div>
@@ -42,6 +42,16 @@
     </div>
     <button id="map" title="Manhattan map" aria-label="Open Manhattan map"><canvas width="320" height="320"></canvas><span>Map</span></button>
     <div id="delivery" hidden><b></b><span></span></div>
+    <button id="wallet" title="Bike shop">
+      <span class="coin" aria-hidden="true">$</span>
+      <span><b id="balance">0</b> Union Buck<span id="plural">s</span><span id="stamps" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span>
+      <span aria-hidden="true">›</span>
+    </button>
+    <div id="gain" aria-live="polite"></div>
+    <button id="cruise" aria-pressed="false" title="Auto-pedal (C)">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 18a10 10 0 1 1 16 0M12 14l5-6"/><circle cx="12" cy="14" r="1.7"/></svg>
+      <span>Cruise</span>
+    </button>
     <output aria-live="polite"></output>
     <div class="strip"><span><kbd>W</kbd> Pedal</span><span><kbd>A</kbd><kbd>D</kbd> Steer</span><span><kbd>S</kbd> Brake</span><span><kbd>V</kbd> Camera</span><span><kbd>Esc</kbd> Pause</span></div>
     <div id="touch">

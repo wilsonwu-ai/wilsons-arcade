@@ -29,8 +29,18 @@ function latch(p) {
   p.launch = p.d
 }
 
+export const canBoost=p=>!!p.grip && p.vy>10 && p.vy<45
+
+// Lateral steering decays at 6/s after letting go. Show where the rider
+// will cross the next ring if they stop pushing sideways right now.
+export function gateLine(p,gate){
+  const remaining=Math.max(0,gate.d-p.d)/Math.max(1,p.v)
+  const drift=p.vx*(1-Math.exp(-6*remaining))/6
+  return gate.x-p.x-drift
+}
+
 function detach(p, auto) {
-  if (!auto && p.vy>10 && p.vy<45) {
+  if (!auto && canBoost(p)) {
     p.boost = Math.min(1.9,p.boost+.8)
     p.v += 5
   }

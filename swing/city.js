@@ -1,3 +1,4 @@
+import {locals,loadLocals,logo} from '../src/locals.js'
 import * as THREE from '../assets/vendor/three.module.min.js'
 
 // The city is drawn as a print. Its shadows, reflected sky and illuminated
@@ -60,10 +61,10 @@ const districts={
     shops:['MIDTOWN','ARCADE  08','SOHO CAFE','NOODLES','BROOKLYN DELI','BIKES','42ND DINER','PARK'],
     agency:'MTA',route:'M42  42 ST',color:'#0871cb',sign:'#147254',
     posters:[
-      ['TWU','LOCAL','100','bus'],['SMART','LOCAL','28','metal'],
+      ['TWU','LOCAL','100','bus','twu'],['SMART','LOCAL','28','metal','smart'],
       ['IRONWORKERS','LOCAL','40','steel'],['ROOFERS','LOCAL','8','metal'],
-      ['DISTRICT','COUNCIL','37','city'],['IBEW','LOCAL','3','power'],
-      ['NYC DISTRICT','COUNCIL OF','CARPENTERS','hammer'],['STEAMFITTERS','LOCAL','638','metal']
+      ['DISTRICT','COUNCIL','37','city','dc37'],['IBEW','LOCAL','3','power','ibew'],
+      ['NYC DISTRICT','COUNCIL OF','CARPENTERS','hammer','nycdcc'],['STEAMFITTERS','LOCAL','638','metal']
     ]
   },
   boston:{
@@ -80,8 +81,8 @@ const districts={
   }
 }
 
-// Original screen-printed trade illustrations, independent of union logos.
-function poster(c,[name,line,number,trade],color) {
+// Screen-printed trade illustrations double as fallbacks for the NYC signs.
+function poster(c,[name,line,number,trade,id],color) {
   const ink='#111c37',paper='#fff6db'
   rect(c,ink,0,0,256,448)
   rect(c,color,0,0,256,191)
@@ -131,6 +132,12 @@ function poster(c,[name,line,number,trade],color) {
     }
   }
   c.restore()
+  const local=id&&locals.find(entry=>entry.id===id)
+  if(local?.image){
+    rect(c,local.color,0,0,256,191)
+    logo(c,local,128,95,224,176)
+    rect(c,color,0,186,256,5)
+  }
   c.textAlign='center';c.textBaseline='middle'
   function lettering(text,y,size,fill) {
     c.font='1000 '+size+'px Arial, sans-serif'; c.fillStyle=fill
@@ -871,6 +878,9 @@ export function createCity(scene) {
     if(district===next)return
     district=next
     paint(next)
+    if(next===districts.nyc&&!locals.some(l=>l.image)){
+      loadLocals().then(()=>{if(district===next)paint(next)})
+    }
     for(const part of torontoOnly)part.visible=next===districts.toronto
   }
   function addRail(group,build){

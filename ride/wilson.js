@@ -85,11 +85,12 @@ export function cyclist(){
   const patch=new T.Mesh(new T.PlaneGeometry(.39,.45),new T.MeshBasicMaterial({map:tex}))
   bag.add(patch);patch.position.z=.092
   function update(r){
+    mats.get(gold).color.set(r.paint??gold)
     root.position.set(r.x,0,r.z);root.rotation.set(0,-r.yaw,-r.steer*r.speed*.021,'YXZ')
     for(const wheel of wheels)wheel.rotation.x=-r.mileage/.35
     // Solve a two-link leg against each opposing crank pin.
     for(const {s,hip,thigh,calf,sock,shoe,crank} of legs){
-      const a=r.mileage*1.04
+      const a=r.crank
       const foot=v(.13*s,.41+.165*s*Math.cos(a),.045-.165*s*Math.sin(a))
       const diff=foot.clone().sub(hip)
       const normal=v(0,-diff.z,diff.y).normalize()

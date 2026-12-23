@@ -244,3 +244,9 @@
  .runner #game:not(.on-job) .progress{width:26%;left:35%}
  .runner .meters{white-space:nowrap;font-size:12px}
 }
+.runner #purse{color:var(--cyan);min-width:6.4em;text-align:center;font-variant-numeric:tabular-nums}
+.runner #purse.ready{background:var(--cyan);color:var(--navy);text-shadow:none}
+@media(min-width:1101px) and (max-width:1450px){
+ .runner .telemetry{display:grid;grid-template-columns:auto auto}
+ .runner #purse{grid-column:1/-1;justify-self:end}
+}

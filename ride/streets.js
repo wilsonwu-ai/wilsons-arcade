@@ -48,12 +48,16 @@ export function network(data){
     }
     return road
   })
-  function nearest(p,global=false){
+  function nearest(p,global=false,ride=false){
     const list=global?roads:grid.get(Math.floor(p.x/cell)+','+Math.floor(p.z/cell))||[]
-    let best=null
+    let best=null,clearance=Infinity
     for(const road of list){
       const s=project(p,road)
-      if(!best||s.d<best.d)best=s
+      // A narrower cross street must never push a rider off the avenue.
+      const outside=ride?Math.max(0,s.d-road.w/2-.65):0
+      if(outside<clearance||(outside===clearance&&s.d<best.d)){
+        best=s;clearance=outside
+      }
     }
     return best
   }
@@ -87,7 +91,26 @@ export function directions(map,stop){
 
 export function spawn(map,[,x,z,yaw]){
   const snap=map.nearest({x,z},true)
-  return {x:snap.x,z:snap.z,yaw,snap,speed:0,steer:0,mileage:0}
+  return {x:snap.x,z:snap.z,yaw,snap,speed:0,steer:0,mileage:0,crank:0}
+}
+
+// Aim along the curb and a little inward. At a street end, take the
+// straightest connected exit or turn back if the street actually ends.
+function escapeHeading(r,snap){
+  const {road,along}=snap
+  const forward=Math.cos(bearing(road.a,road.b)-r.yaw)>=0
+  const end=forward?road.b:road.a
+  let target=end
+  if((forward?road.length-along:along)<2){
+    let best=-Infinity
+    for(const link of end.links){
+      const to=link.a===end?link.b:link.a
+      const score=Math.cos(bearing(end,to)-r.yaw)-(link===road?3:0)
+      if(score>best){best=score;target=to}
+    }
+  }
+  const direction=bearing(snap,target)
+  return bearing(r,{x:snap.x+12*Math.sin(direction),z:snap.z-12*Math.cos(direction)})
 }
 
 // Steering works at a standstill. With the bars released, follow gentle bends,
@@ -99,20 +122,28 @@ export function step(map,rider,keys,dt){
   const effort=keys.brake?-12:keys.pedal?5.5:0
   r.speed=clamp(r.speed+(effort-.8-.026*r.speed**2)*dt,0,14)
   r.yaw+=r.steer*dt*(2.35-.047*r.speed)
-  if(!turn&&r.speed>0){
+  if(turn||keys.brake)r.recover=null
+  if(r.recover!=null){
+    const offset=delta(r.recover-r.yaw)
+    r.yaw+=clamp(offset,-dt*3,dt*3)
+    if(Math.abs(offset)<.03)r.recover=null
+  }else if(!turn&&r.speed>0){
     const diff=delta(bearing(road.a,road.b)-r.yaw)
     const offset=Math.atan2(Math.sin(2*diff),Math.cos(2*diff))*.5
     if(Math.abs(offset)<.29)r.yaw+=offset*Math.min(1,dt*6)
   }
   const ds=r.speed*dt
   const p={x:r.x+Math.sin(r.yaw)*ds,z:r.z-Math.cos(r.yaw)*ds}
-  const snap=map.nearest(p)
+  let snap=map.nearest(p,false,true)
   const radius=snap.road.w/2+.65
   if(snap.d>radius){
     const scale=radius/snap.d
     p.x=snap.x+(p.x-snap.x)*scale;p.z=snap.z+(p.z-snap.z)*scale
-    if(distance(p,r)<ds*.5)r.speed*=Math.exp(-dt*9)
+    snap=project(p,snap.road)
+    if(!turn&&!keys.brake&&ds>0&&r.recover==null)r.recover=escapeHeading(r,snap)
   }
-  r.mileage+=distance(r,p)
+  const moved=distance(r,p)
+  r.mileage+=moved
+  if(keys.pedal&&!keys.brake)r.crank+=moved*1.04
   r.x=p.x;r.z=p.z;r.snap=snap
 }

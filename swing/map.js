@@ -1,5 +1,5 @@
 // Moving course map in metres. The two curb lines follow the 64 m street.
-import {gates} from './physics.js'
+import {gates,gateLine} from './physics.js'
 export function courseMap(canvas){
   const ctx=canvas.getContext('2d')
   ctx.scale(2,2)
@@ -23,8 +23,16 @@ export function courseMap(canvas){
     const x=75+p.x*.65
     ctx.beginPath();ctx.moveTo(x,95);ctx.lineTo(x-40,4);ctx.lineTo(x+40,4)
     ctx.fillStyle='#39e5e62e';ctx.fill()
+    const next=gates[q.next]
+    if(next&&next.d<limit){
+      const dx=gateLine(p,next)
+      ctx.beginPath();ctx.moveTo(x,95)
+      ctx.lineTo(75+next.x*.65,95-(next.d-p.d)*.65)
+      ctx.strokeStyle=Math.abs(dx)<5?'#52ffee':'#ffbf24';ctx.lineWidth=2
+      ctx.setLineDash([4,3]);ctx.stroke();ctx.setLineDash([])
+    }
     for(const gate of gates){
-      if(gate.d<p.d-65||gate.d>p.d+160||gate.d>=limit)continue
+      if(gate.d<=p.d||gate.d>p.d+160||gate.d>=limit)continue
       const y=95-(gate.d-p.d)*.65
       dot(75+gate.x*.65,y,6,'#ffda63');dot(75+gate.x*.65,y,3,'#1c2842')
     }

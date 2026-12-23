@@ -2,6 +2,8 @@ import {$,get,save,icon,tool,toolbar,sound,airflow,panel,action,closePanel,touch
 import {network,spawn,step,directions,starts,drops,distance,bearing,metres} from './streets.js'
 import {cartography,cue} from './map.js'
 import {world} from './world.js'
+import {wallet,kits} from '../src/union.js'
+import {buckTrail} from './bucks.js'
 import {ready} from './paint.js'
 
 const dialog=$('dialog'),home=$('#start'),hud=$('#hud'),canvas=$('#world'),keys={}
@@ -18,7 +20,71 @@ toolbar()
 tool($('#start .tools'),'help','How to ride',()=>help(closePanel))
 tool($('#hud .tools'),'pause','Pause',pause)
 $('#spawn').insertAdjacentHTML('afterbegin',icon('network'))
+const bank=wallet(get,save),cruise=$('#cruise'),gain=$('#gain')
+let trail,earned=0,bonusUntil=0,clock=0
+const fingers=new Map(),keyboard=new Set()
+function autoPedal(on){
+  cruise.setAttribute('aria-pressed',String(on))
+  cruise.querySelector('span').textContent=on?'Cruise on':'Cruise'
+}
+function readInput(){
+  const held=new Set([...fingers.values(),...[...keyboard].map(code=>bindings[code])])
+  for(const b of buttons){
+    const k=b.dataset.hold
+    keys[k]=held.has(k)
+    b.classList.toggle('held',keys[k])
+  }
+  if(keys.brake)autoPedal(false)
+}
+cruise.onclick=()=>{
+  autoPedal(!keys.brake&&cruise.getAttribute('aria-pressed')!=='true')
+  sound('tick');cruise.blur()
+}
+function walletDisplay(){
+  $('#balance').textContent=bank.balance
+  $('#plural').hidden=bank.balance===1
+  const progress=trail.picked%5
+  $('#stamps').querySelectorAll('i').forEach((bar,i)=>bar.classList.toggle('lit',i<progress))
+  $('#wallet').setAttribute('aria-label','Bike shop, '+bank.balance+' Union Buck'+(bank.balance===1?'':'s')+', '+progress+' of 5 toward bonus')
+}
+function award(amount,label){
+  earned+=amount;bank.earn(amount);walletDisplay()
+  gain.textContent='+'+amount+(label?' · '+label:' Union Buck')
+  bonusUntil=clock+1.35
+  if(!reduce.matches)gain.animate([
+    {transform:'translateY(7px) scale(.94)',opacity:0},
+    {transform:'translateY(-2px) scale(1.045)',opacity:1,offset:.63},
+    {transform:'none',opacity:1}
+  ],{duration:260,easing:'ease-out'})
+}
+function shop(){
+  clear()
+  panel('Bike shop','<p><b>'+bank.balance+' Union Buck'+(bank.balance===1?'':'s')+'</b> · '+earned+' earned this ride</p>'+
+    '<p>Ride through gold coins. Every fifth pickup adds 5 extra Bucks. Deliveries pay 10 each.</p>'+
+    '<div id="kits"></div><small>Colors apply to Wilson’s bike and gear. Your Bucks also carry over from Neon Tether races on this browser.</small>'+
+    action('go','Back to ride'),resume,{go:resume})
+  for(const {id,name,price,paint} of kits){
+    const b=document.createElement('button'),equipped=bank.kit===id,owned=bank.owns(id)
+    b.setAttribute('aria-pressed',String(equipped))
+    b.disabled=equipped||(!owned&&price>bank.balance)
+    b.innerHTML='<i style="--paint:'+paint+'"></i>'+name+'<span>'+(equipped?'Equipped':owned?'Equip':price+' Bucks')+'</span>'
+    b.onclick=()=>{
+      if(!bank.equip(id))return
+      r.paint=bank.paint;walletDisplay();sound('ring')
+      render(r,view,guide?drops[index]:null,clock,reduce.matches,trail.nearby)
+      shop()
+    }
+    $('#kits').append(b)
+  }
+}
+$('#wallet').onclick=shop
+addEventListener('storage',e=>{
+  if(e.key!=='arcade.union')return
+  bank.refresh()
+  if(r){r.paint=bank.paint;walletDisplay();dirty=true}
+})
 function clear(){
+  fingers.clear();keyboard.clear()
   airflow(0)
   for(const k in keys)keys[k]=false
   for(const b of buttons)b.classList.remove('held')
@@ -28,8 +94,8 @@ function announce(text){
   timer=setTimeout(()=>{notice.textContent=''},2300)
 }
 function help(done){
-  panel('How to ride','<p>Use W or ↑ to pedal, S or ↓ to brake and A/D or ←/→ to steer. On touchscreens, hold Pedal and use the arrows. Turn while stopped or drag the scene to look around.</p>'+
-    '<p>Press V to change views or B to ring the bell. Open the map to move anywhere in free ride. Press R to return to the street center.</p>'+
+  panel('How to ride','<p>Use W or ↑ to pedal, S or ↓ to brake and A/D or ←/→ to steer. Hold Pedal and steer with the arrows, or tap Cruise (C) for hands-free pedaling. Brake to cancel cruise. Drag the scene to look around.</p>'+
+    '<p>Follow the gold dots on your map to collect Union Bucks. Tap your balance to unlock gear.</p><p>Press V to change views or B to ring the bell. Open the map to move anywhere in free ride. Press R to return to the street center.</p>'+
     '<p>On a union run, follow the yellow route through five drop points. The clock starts on your first pedal.</p>'+
     '<small>Street layout and buildings adapted from NYC Open Data. Arcade routes and crews’ assignments are fictional.</small>'+action('ok','Got it'),done,{ok:done})
 }
@@ -37,21 +103,22 @@ function resume(){
   closePanel();clear();document.activeElement.blur();last=performance.now()
 }
 function title(){
+  autoPedal(false)
   resume();playing=false;hud.hidden=true;home.hidden=false
-  guide=route=null;r=spawn(map,start);dirty=true;announce('')
+  guide=route=null;r=spawn(map,start);r.paint=bank.paint;dirty=true;announce('')
   $('#spawn b').textContent=start[0]
 }
 function recenter(){
   const {road,x,z}=r.snap
   const yaw=bearing(road.a,road.b)
-  r=Object.assign(spawn(map,['',x,z,Math.cos(r.yaw-yaw)<0?yaw+Math.PI:yaw]),{mileage:r.mileage})
-  resume()
+  r=Object.assign(spawn(map,['',x,z,Math.cos(r.yaw-yaw)<0?yaw+Math.PI:yaw]),{mileage:r.mileage,paint:bank.paint})
+  autoPedal(false);resume()
 }
 function pause(){
   if(!playing)return
   clear()
-  panel('Ride paused',action('go','Resume')+action('map','Manhattan map',true)+action('center','Recenter',true)+action('help','Controls',true)+action('home','End ride',true),resume,
-    {go:resume,map:chart,center:recenter,help:()=>help(pause),home:title})
+  panel('Ride paused',action('go','Resume')+action('shop','Bike shop',true)+action('map','Manhattan map',true)+action('center','Recenter',true)+action('help','Controls',true)+action('home','End ride',true),resume,
+    {go:resume,shop,map:chart,center:recenter,help:()=>help(pause),home:title})
 }
 function chart(){
   clear()
@@ -65,7 +132,7 @@ function chart(){
   if(guide){chart.style.cursor='default';return}
   function pick(point){
     start=point
-    if(playing){r=spawn(map,start);resume();announce(start[0])}
+    if(playing){r=spawn(map,start);r.paint=bank.paint;autoPedal(false);resume();announce(start[0])}
     else title()
   }
   for(const point of starts){
@@ -79,10 +146,11 @@ function chart(){
 }
 function deliver(){
   const stop=drops[index++]
+  award(10,stop.crew)
   if(index===drops.length){
     sound('finish');clear()
     if(!best()||elapsed<best())save('ride.best',elapsed)
-    panel('Shift complete','<p>All five crews supplied. Wilson rode '+metres(r.mileage)+' in '+time(elapsed)+'.</p><p>Best time · '+time(best())+'</p>'+
+    panel('Shift complete','<p>All five crews supplied. Wilson rode '+metres(r.mileage)+' in '+time(elapsed)+'.</p><p>+'+earned+' Union Bucks · '+trail.picked+' coins</p><p>Best time · '+time(best())+'</p>'+
       action('again','Ride again')+action('home','Main menu',true),title,{again:()=>begin(true),home:title})
     return
   }
@@ -92,13 +160,15 @@ function deliver(){
 function begin(run){
   resume();home.hidden=true;hud.hidden=false;playing=true
   r=spawn(map,run?starts[0]:start);index=elapsed=nextRead=0
+  r.paint=bank.paint;earned=bonusUntil=clock=0;gain.textContent=''
+  autoPedal(false);trail.reset();trail.update(r,false);walletDisplay()
   guide=run?directions(map,drops[0]):null
   route=guide?.(r.snap)
   $('#delivery').hidden=!run
   sound('start');update()
 }
 function briefing(){
-  panel('Union run','<p>Ride from Flatiron to Times Square. Follow the yellow line and pass through each gold marker.</p><ol id="route">'+
+  panel('Union run','<p>Ride from Flatiron to Times Square. Pass through each delivery marker on the yellow route for 10 Union Bucks. Grab gold coins along the way.</p><ol id="route">'+
     drops.map(d=>'<li>'+d.item+' · '+d.crew+'</li>').join('')+'</ol>'+
     (best()?'<p>Best time · '+time(best())+'</p>':'')+action('go','Start deliveries'),closePanel,{go:()=>begin(true)})
 }
@@ -112,7 +182,7 @@ function update(){
     $('#delivery b').textContent=cue(route,r)+'  ·  '+stop.site
     $('#delivery span').textContent=(index+1)+' / 5  ·  '+stop.crew
   }
-  draw(mini,r,route)
+  draw(mini,r,route,false,trail.nearby)
 }
 $('#free').onclick=()=>begin(false)
 $('#run').onclick=briefing
@@ -129,22 +199,26 @@ addEventListener('keydown',e=>{
     if(e.code==='Enter'&&document.activeElement===document.body)begin(false)
     return
   }
-  if(bindings[e.code]){keys[bindings[e.code]]=true;e.preventDefault()}
+  if(bindings[e.code]){
+    e.preventDefault()
+    if(!keyboard.has(e.code)){keyboard.add(e.code);readInput()}
+  }
   if(e.repeat)return
   if(e.code==='Escape'||e.code==='KeyP')pause()
+  if(e.code==='KeyC')cruise.click()
   if(e.code==='KeyB')$('#bell').click()
   if(e.code==='KeyV')$('#view').click()
   if(e.code==='KeyR')recenter()
 })
-addEventListener('keyup',e=>{if(bindings[e.code])keys[bindings[e.code]]=false})
+addEventListener('keyup',e=>{if(keyboard.delete(e.code))readInput()})
 addEventListener('blur',()=>{clear();if(playing&&!dialog.open)pause()})
 addEventListener('resize',()=>{dirty=true})
 for(const b of buttons){
   b.oncontextmenu=e=>e.preventDefault()
   b.onpointerdown=e=>{
-    e.preventDefault();b.setPointerCapture(e.pointerId);keys[b.dataset.hold]=true;b.classList.add('held')
+    e.preventDefault();b.setPointerCapture(e.pointerId);fingers.set(e.pointerId,b.dataset.hold);readInput()
   }
-  b.onlostpointercapture=()=>{keys[b.dataset.hold]=false;b.classList.remove('held')}
+  b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{if(fingers.delete(e.pointerId))readInput()}
 }
 let nextRead=0
 function frame(now){
@@ -155,10 +229,18 @@ function frame(now){
     dirty=false;return
   }
   let remaining=Math.max(0,Math.min(.12,(now-last)*.001));last=now
+  const input={...keys,pedal:!keys.brake&&(keys.pedal||cruise.getAttribute('aria-pressed')==='true')}
+  clock+=remaining
+  if(bonusUntil&&clock>=bonusUntil){gain.textContent='';bonusUntil=0}
   while(remaining>0){
     const dt=Math.min(1/120,remaining)
-    if(keys.pedal||elapsed)elapsed+=dt
-    step(map,r,keys,dt);remaining-=dt
+    if(input.pedal||elapsed)elapsed+=dt
+    step(map,r,input,dt);remaining-=dt
+  }
+  const amount=trail.update(r,r.speed>0)
+  if(amount){
+    award(amount,amount===6?'Five-coin bonus':'')
+    sound(amount===6?'ring':'coin')
   }
   if(guide&&distance(r,drops[index])<13){
     deliver()
@@ -166,11 +248,11 @@ function frame(now){
     nextRead=0
   }
   if(now>=nextRead){update();nextRead=now+90}
-  render(r,view,guide?drops[index]:null,now*.001,reduce.matches)
+  render(r,view,guide?drops[index]:null,clock,reduce.matches,trail.nearby)
 }
 try{
   const [data]=await Promise.all([fetch(new URL('./manhattan.json',import.meta.url)).then(r=>r.json()),ready])
-  map=network(data);draw=cartography(data,map);render=world(canvas,data,map)
+  map=network(data);trail=buckTrail(map);draw=cartography(data,map);render=world(canvas,data,map)
   title();render(r,'title',null,0,true);dirty=false
   $('#load').hidden=true;$('#modes').hidden=false
   requestAnimationFrame(frame)

@@ -1,3 +1,4 @@
+import {locals,loadLocals,logo} from '../src/locals.js'
 import * as T from '../assets/vendor/three.module.min.js'
 
 // A handful of repeatable prints dress the city without any tile or image requests.
@@ -42,7 +43,27 @@ const textures=['walls','shops','plane-tree','ride','racer'].map(name=>{
   image.src=new URL('../assets/'+name+'.webp',import.meta.url)
   return image
 })
-export const ready=Promise.all(textures.map(image=>image.decode()))
+// All street banners share one texture and one draw call per block.
+function unionPrint(){
+  return print(768,locals.length*320,(c,rect)=>{
+    locals.forEach((local,i)=>{
+      const {title,trade,color}=local
+      const y=i*320
+      rect(0,y,768,320,'#07152f')
+      rect(8,y+8,752,304,'#e9e4da')
+      rect(13,y+13,742,294,color)
+      rect(302,y+190,412,6,'#ffcf24')
+      c.fillStyle='white';c.textAlign='left'
+      c.font='italic 1000 113px sans-serif';c.fillText(title,294,y+163,426)
+      c.font='bold 46px sans-serif';c.fillText(trade,302,y+258,416)
+      logo(c,local,156,y+160,248,256)
+    })
+  })
+}
+export const ready=Promise.all([
+  ...textures.map(image=>image.decode()),
+  loadLocals()
+])
 export function materials(){
   const [walls,shops,leaves,ride,racer]=textures
   const wall=(x,y)=>mat(print(768,512,c=>c.drawImage(walls,x*768,y*512,768,512,0,0,768,512)))
@@ -99,7 +120,12 @@ export function materials(){
   const billboard=new T.MeshBasicMaterial({map:screens,side:T.DoubleSide})
   const tree=mat(print(600,leaves.height,c=>c.drawImage(leaves,0,0)))
   tree.alphaTest=.47
-  return {billboard,solid:mat(null),brick:wall(0,0),stone:wall(1,0),glass:wall(0,1),loft:wall(1,1),tree,
+  const union=new T.MeshBasicMaterial({map:unionPrint(),side:T.DoubleSide})
+  function banner(id){
+    const i=Math.abs(id)%locals.length
+    return [.002,1-(i+.994)/locals.length,.998,1-(i+.006)/locals.length]
+  }
+  return {billboard,union,banner,solid:mat(null),brick:wall(0,0),stone:wall(1,0),glass:wall(0,1),loft:wall(1,1),tree,
     shop:mat(print(shops.width,shops.height,c=>c.drawImage(shops,0,0))),
     street:mat(paving(false)),walk:mat(paving(true)),sign:mat(labels),label}
 }

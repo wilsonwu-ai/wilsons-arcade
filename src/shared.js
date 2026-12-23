@@ -42,6 +42,7 @@ addEventListener('pagehide',()=>airflow(0))
 export function sound(name){
   if(!on)return
   switch(name){
+    case 'coin':tone(988,988,.11,.06);tone(1480,1480,.16,.05,'sine',.06);break
     case 'tick':tone(560,735,.08,.038);break
     case 'start':case 'ring':tone(660,880,.18,.11);tone(990,1320,.25,.07,'sine',.06);break
     case 'finish':[392,494,587,784,988,1175].forEach((n,i)=>tone(n,n*1.01,.47,.13,'triangle',i*.092));break

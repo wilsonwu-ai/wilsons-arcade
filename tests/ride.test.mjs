@@ -22,10 +22,11 @@ test('the Manhattan street network connects every start to the union run',()=>{
 test('pedaling, coasting, braking and turning at rest preserve the street corridor',()=>{
   const r=spawn(city,starts[0])
   for(let i=0;i<600;i++)step(city,r,{pedal:true},dt)
-  const speed=r.speed
+  const speed=r.speed,crank=r.crank
   assert.ok(speed>9&&speed<14)
   for(let i=0;i<120;i++)step(city,r,{},dt)
   assert.ok(r.speed<speed&&r.speed>0)
+  assert.equal(r.crank,crank)
   for(let i=0;i<150;i++)step(city,r,{brake:true},dt)
   assert.equal(r.speed,0)
   const before={...r}
@@ -61,4 +62,28 @@ test('all five deliveries are reachable using the same pedal and steering inputs
     assert.ok(distance(r,stop)<13,stop.site)
   }
   assert.ok(r.mileage>2200&&r.mileage<2300)
+})
+
+test('holding pedal keeps moving through bends, crossings and curb approaches',()=>{
+  for(const start of starts)for(const offset of [0,.65,1.4]){
+    const r=spawn(city,start)
+    r.yaw+=offset
+    for(let second=0;second<180;second++){
+      const prev={x:r.x,z:r.z}
+      for(let j=0;j<120;j++)step(city,r,{pedal:true},dt)
+      assert.ok(distance(r,prev)>1,start[0]+' at '+second+'s on '+r.snap.road.name)
+    }
+  }
+})
+
+test('a narrow crossing cannot shove the bike out of a wider street',()=>{
+  const grid=network({roads:[[-80,0,80,0,18,'Avenue'],[0,-80,0,80,5,'Side street']]})
+  const r=spawn(grid,['',-24,0,Math.PI/2])
+  r.z=7
+  for(let i=0;i<650;i++){
+    const before={x:r.x,z:r.z}
+    step(grid,r,{pedal:true},dt)
+    assert.ok(distance(before,r)<=r.speed*dt+1e-8)
+  }
+  assert.ok(r.x>10)
 })

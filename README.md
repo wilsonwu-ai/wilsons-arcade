@@ -12,6 +12,10 @@ Wilson rides for IBEW Local 3 in his blue number 8 kit. Start at Flatiron or sel
 
 **Free ride** has no timer. Tap the minimap to move to another street. Drag the view to look up at a tower or down a side street, then release to face forward.
 
+Use **Cruise** to pedal continuously and steer with one finger. Brake or tap Cruise again to switch it off. Coasting slows the bike naturally. If you reach a curb, release the steering controls to let Wilson turn back onto the street.
+
+Ride through the gold coins on the street or follow the gold dots on the minimap. Each coin earns one **Union Buck** and every fifth coin earns five extra. Each delivery pays ten. Tap your balance or choose **Bike shop** from the pause menu to buy and equip colors. Bucks and gear are saved in this browser and shared with Neon Tether. The [sign credits](UNION-SOURCES.md#manhattan-street-signs) list the NYC union artwork in both games.
+
 **Union run** starts at Flatiron. Follow the yellow route and ride through the markers for five crews. The clock starts when you pedal. A missed turn updates the route, and a completed shift saves your best time in this browser.
 
 | Delivery | Crew | Stop |
@@ -25,6 +29,7 @@ Wilson rides for IBEW Local 3 in his blue number 8 kit. Start at Flatiron or sel
 | Action | Keyboard | Touch |
 | --- | --- | --- |
 | Pedal or brake | W / S or up / down | Hold Pedal or Brake |
+| Toggle Cruise | C | Tap Cruise |
 | Steer, even at rest | A / D or left / right | Hold a turn arrow |
 | Switch between handlebars and chase view | V | Camera button |
 | Ring the bell | B | Bell button |
@@ -52,6 +57,8 @@ Choose Toronto, New York City or Boston with **C**, change the time of day with 
 **Union hall** lets you search by local number, trade or organization and choose a group to ride for in each city. The [directory and sources](UNION-SOURCES.md) cover 74 Toronto-area entries, 86 New York-area entries and 61 Boston-area entries, including regional councils and the Hammer Heads training program. These are selected groups across the three regions. The cityscapes are stylized and the assignments are fictional. No union endorsement is implied.
 
 Select **Start race** to guide a grappling courier through a two-kilometer city course with 19 speed rings and five computer riders. Hold Space, a mouse button, or a finger on the screen to swing. Release to dive. Steer with A and D, arrows, or a horizontal drag. Release while rising for a trick boost. WebGL 2 is required.
+
+The amber arrow shows which way to steer for the next ring. Two cyan arrows mean you are lined up horizontally. Release during the **Release!** cue to earn a trick boost. In solo and friend races, consecutive rings pay one, two, three, four and then five Union Bucks per ring. A miss resets the streak. Demos earn nothing and job rings still grant assists.
 
 ## Inviting a friend
 

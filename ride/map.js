@@ -15,7 +15,7 @@ export function cartography(data,network){
     const path=blocks.get(key).path
     path.moveTo(a.x,a.z);path.lineTo(b.x,b.z)
   }
-  return (canvas,rider,route,overview=false)=>{
+  return (canvas,rider,route,overview=false,coins=[])=>{
     const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height
     const scale=overview?Math.min(w/6800,h/23200):w/410
     const angle=overview?.475:rider.yaw
@@ -37,6 +37,12 @@ export function cartography(data,network){
       c.stroke()
       const end=route.points.at(-1)
       c.beginPath();c.arc(end.x,end.z,overview?195:15,0,Math.PI*2);c.fillStyle='#ffe225';c.fill()
+    }
+    if(!overview){
+      c.lineWidth=3;c.strokeStyle='#381a0f';c.fillStyle='#ffd126'
+      for(const {x,z,taken} of coins)if(!taken){
+        c.beginPath();c.arc(x,z,7.5,0,Math.PI*2);c.fill();c.stroke()
+      }
     }
     if(overview){
       c.save()

@@ -38,3 +38,15 @@ The city totals count directory entries. An umbrella organization and one of its
 | Public services, emergency response and mail | [Massachusetts bargaining units](https://www.mass.gov/guides/collective-bargaining-agreements-union-contracts), [SEIU 888](https://www.seiu888.org/about/), [SEIU 509](https://www.seiu509.org/about/), [Boston Firefighters 718](https://www.boston.gov/news/mayor-michelle-wu-announces-four-year-contract-boston-firefighters-iaff-local-718), [BPPA](https://bppa.org/), [Boston letter carriers](https://nalcbranch34.com/contact-us/) and [Greater Boston Labor Council](https://gblc.us/leadership). |
 | Education and care | [Boston Teachers Union](https://btu.org/about/), [MTA](https://www.massteacher.org/about-mta), [UMass Boston employee unions](https://hr.umb.edu/labor-relations/collective-bargaining/), [Harvard union agreements](https://hr.harvard.edu/union-contracts), [Massachusetts Nurses Association](https://www.massnurses.org/about-mna/), [1199SEIU](https://www.1199seiu.org/who-we-are/) and [CIR at Boston Medical Center](https://www.cirseiu.org/boston-medical-center/). |
 | Retail, hospitality and arts | [UFCW 1445](https://www.ufcwlocal1445.org/), [UNITE HERE 26](https://www.local26.org/about/), [IATSE 11](https://iatse11.org/how-do-i-join/), [IATSE 481](https://www.iatse481.com/our-union/who-we-are/), [SAG-AFTRA New England](https://www.sagaftra.org/ne), [Boston Musicians’ Association](https://www.bostonmusicians.org/about/union/how-it-works/) and [Boston Newspaper Guild](https://thebostonnewspaperguild.wordpress.com/). |
+
+## Manhattan street signs
+
+The original artwork for the in-game signs comes from each organization's website. Each mark belongs to its respective organization. The fictional rides, rewards, and sign locations do not imply sponsorship.
+
+| Organization | Source artwork |
+| --- | --- |
+| IBEW Local 3 | [Local 3](https://www.local3ibew.org/themes/ucommbase/logo-mobile.svg) |
+| Transport Workers Union Local 100 | [TWU header](https://www.twulocal100.org/sites/twulocal100.org/files/overlay_36.png) |
+| District Council 37, AFSCME | [DC 37](https://www.dc37.net/app/themes/dc37/assets/images/dc37-logo-small.svg) |
+| Sheet Metal Workers Local 28 | [SMART Local 28](https://cdn.prod.website-files.com/67fd9ec442de8ed19ef55791/68012b0e3be1d20ba06ee4ad_SMW%2028%20Logo.avif) |
+| New York City District Council of Carpenters | [NYCDCC](https://nycdistrictcouncil.com/wp-content/uploads/2023/03/nydcc.png) |

@@ -75,6 +75,7 @@ export function handlebars(){
   computer.add(display);display.position.z=.013
   let last=''
   return (renderer,r,reduced,pan,tilt)=>{
+    mats.get(yellow).color.set(r.paint??yellow)
     const speed=Math.round(r.speed*2.237)
     if(last!==speed){
       last=speed;ctx.fillStyle='#c2d3ba';ctx.fillRect(0,0,256,222)
@@ -87,7 +88,7 @@ export function handlebars(){
     camera.rotation.set(tilt,pan,0,'YXZ')
     camera.aspect=aspect;camera.updateProjectionMatrix()
     const z=Math.max(.53,.735/aspect)
-    pivot.position.set(0,-.36*z+(reduced?0:Math.cos(r.mileage*2)*.003*r.speed/12),-z)
+    pivot.position.set(0,-.36*z+(reduced?0:Math.cos(r.crank*2)*.003*r.speed/12),-z)
     bars.rotation.y=-r.steer*.23
     pivot.rotation.z=reduced?0:-r.steer*.057+Math.sin(r.mileage)*.0016*r.speed
     renderer.autoClear=false;renderer.clearDepth();renderer.render(scene,camera);renderer.autoClear=true

@@ -4,7 +4,7 @@ import * as THREE from '../assets/vendor/three.module.min.js'
 import {atmosphere} from './sky.js'
 import {createCity} from './city.js'
 import {makeRider} from './rider.js'
-import {LENGTH, clamp, gates, newRunner, tick, bot} from './physics.js'
+import {LENGTH, clamp, gates, gateLine, newRunner, tick, bot} from './physics.js'
 
 const PI = Math.PI, up = new THREE.Vector3(0,1,0)
 const palette = [0x25fff4,0xff4654,0xc5ff2c,0xffb000,0x31eeff,0xff5ada,0xdbff28]
@@ -58,6 +58,18 @@ function course(scene) {
     scene.add(ring)
     return ring
   })
+  // Comic brackets sit in the plane of the next gate. Cyan means the
+  // horizontal line is good. Amber marks the side to steer toward.
+  const aim=new THREE.Group()
+  const chevron=new THREE.Shape()
+  chevron.moveTo(0,0);chevron.lineTo(-3.1,2.6);chevron.lineTo(-2.3,0);chevron.lineTo(-3.1,-2.6)
+  const marker=new THREE.ShapeGeometry(chevron)
+  const arrows=[-1,1].map(side=>{
+    const arrow=mesh(aim,marker,ink(0x28ffeb))
+    arrow.rotation.z=side===1?PI:0
+    return arrow
+  })
+  scene.add(aim)
   const finish=new THREE.Group()
   finish.position.z=-LENGTH
   scene.add(finish)
@@ -81,12 +93,25 @@ function course(scene) {
     mesh(finish,new THREE.BoxGeometry(.5,68,.5),ink(0xffee77)).position.set(x,34,0)
     mesh(finish,new THREE.BoxGeometry(1.7,68,1.7),glow(0xffc404,.32)).position.set(x,34,0)
   }
-  return (p,limit)=>{
+  return (p,limit,reduced)=>{
+    const next=gates[p.next]
+    aim.visible=!!next&&next.d<limit&&next.d-p.d>10
+    if(aim.visible){
+      const error=gateLine(p,next),level=Math.abs(error)<5
+      aim.position.set(next.x,next.y,-next.d+.5)
+      const pulse=reduced?0:.75*(1+Math.cos(p.time*7))
+      arrows.forEach((arrow,i)=>{
+        const side=i*2-1
+        arrow.visible=level||side===-Math.sign(error)
+        arrow.material.color.setHex(level?0x28ffeb:0xffc323)
+        arrow.position.x=side*(11.8+(level?0:pulse))
+      })
+    }
     finish.visible = p.d>LENGTH-400
     for (let i=0;i<rings.length;i++) {
       const ring=rings[i], gap=gates[i].d-p.d
       ring.visible=gates[i].d<limit && gap>0 && gap<275
-      if (ring.visible) ring.rotation.z=p.time*.6
+      if (ring.visible) ring.rotation.z=reduced?0:p.time*.6
     }
   }
 }
@@ -228,7 +253,7 @@ function streaks(camera) {
 
 function chase(camera) {
   let pitch=-.94, bank=0, shift=0
-  return (p,dt)=>{
+  return (p,dt,reduced)=>{
     const smooth=1-Math.exp(-dt*6)
     const launch=clamp(1-p.time/2.5,0,1)
     const angle=clamp(Math.atan2(p.vy,p.v)*.58,-.7,.27)
@@ -237,11 +262,11 @@ function chase(camera) {
     bank+=(-p.vx*.005-bank)*smooth
     shift+=(p.vx*.048-shift)*smooth
     const speed=clamp((Math.hypot(p.v,p.vy)-40)/60,0,1)
-    const distance=6.1+.7*launch+.45*speed
-    const fov=62+speed*12+5*p.flash+(camera.aspect<1 ? 10 : 0)
+    const distance=reduced?6.5:6.1+.7*launch+.45*speed
+    const fov=(reduced?68:62+speed*12+5*p.flash)+(camera.aspect<1 ? 10 : 0)
     if (camera.fov!==fov) { camera.fov=fov; camera.updateProjectionMatrix() }
     camera.position.set(p.x-shift,p.y-distance*Math.sin(pitch),-p.d+distance*Math.cos(pitch))
-    camera.rotation.set(pitch+.132,-shift*.12,bank,'YXZ')
+    camera.rotation.set(pitch+.132,-shift*.12,reduced?0:bank,'YXZ')
   }
 }
 
@@ -346,12 +371,12 @@ export function createRace(canvas,renderer=createRenderer(canvas)) {
       const gap=Math.hypot(p.x-other.x,p.y-other.y,p.d-other.d)
       if(gap<7) guest={...other,x:other.x+2.65*clamp((7-gap)/5,0,1)}
     }
-    follow(p,dt)
+    follow(p,dt,input.reduced)
     const reach=eyes(p,dt,input.first,input.reduced)
     sky.clock.value=p.time
     landmark.position(p.d)
     city.update(p.d,p.time)
-    track(p,input.shift||LENGTH)
+    track(p,input.shift||LENGTH,input.reduced)
     lines(p,input.reduced)
 
     let place=1
@@ -361,7 +386,7 @@ export function createRace(canvas,renderer=createRenderer(canvas)) {
       if (q && i>0 && (q.finished ? !p.finished || q.time<p.time : q.d>p.d)) place++
     }
     renderer.render(scene,camera)
-    return {runners,guest,distance:p.d,speed:Math.round(3.6*Math.hypot(p.v,p.vy,p.vx)),rings:p.rings,
+    return {runners,guest,next:p.next,distance:p.d,speed:Math.round(3.6*Math.hypot(p.v,p.vy,p.vx)),rings:p.rings,
       place,total:other?7:6,time:p.time,finished:p.finished,rider:snapshot(p),
       boost:p.boost,grip:p.grip,stunned:!!p.stun}
   }
