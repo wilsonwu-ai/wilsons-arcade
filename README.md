@@ -2,7 +2,7 @@
 
 [Open the arcade](https://wilsonwu-ai.github.io/wilsons-arcade/)
 
-Ride across Manhattan with Wilson or swing to a union job site in Toronto, New York or Boston. Both games support touch and keyboard controls and require WebGL 2.
+Ride across Manhattan, swing to a union job site or longboard down the Pacific coast as Wilson. All three games support touch and keyboard controls and require WebGL 2.
 
 ## Union Ride NYC
 
@@ -16,7 +16,7 @@ Choose **Day**, **Sunset** or [**Night**](https://wilsonwu-ai.github.io/wilsons-
 
 Use **Cruise** to pedal continuously and steer with one finger. Brake or tap Cruise again to switch it off. Coasting slows the bike naturally. If you reach a curb, release the steering controls to let Wilson turn back onto the street.
 
-Ride through the gold coins on the street or follow the gold dots on the minimap. Each coin earns one **Union Buck** and every fifth coin earns five extra. Each delivery pays ten. Tap your balance or choose **Bike shop** from the pause menu to buy and equip colors. Bucks and gear are saved in this browser and shared with Neon Tether. The [sign credits](UNION-SOURCES.md#manhattan-street-signs) list the NYC union artwork in both games.
+Ride through the gold coins on the street or follow the gold dots on the minimap. Each coin earns one **Union Buck** and every fifth coin earns five extra. Each delivery pays ten. Tap your balance or choose **Bike shop** from the pause menu to buy and equip colors. This browser saves your gear and shares your Union Bucks across all three games. The [sign credits](UNION-SOURCES.md#manhattan-street-signs) list the NYC union artwork in both games.
 
 **Union run** starts at Flatiron. Follow the yellow route and ride through the markers for five crews. The clock starts when you pedal. A missed turn updates the route, and a completed shift saves your best time in this browser.
 
@@ -63,6 +63,21 @@ Select **Start race** to guide a grappling courier through a two-kilometer city 
 
 The amber arrow shows which way to steer for the next ring. Two cyan arrows mean you are lined up horizontally. Release during the **Release!** cue to earn a trick boost. In solo and friend races, consecutive rings pay one, two, three, four and then five Union Bucks per ring. A miss resets the streak. Demos earn nothing and job rings still grant assists.
 
+## Coast Run
+
+[Longboard down the coast](https://wilsonwu-ai.github.io/wilsons-arcade/coast.html)
+
+Wilson wears his blue number 8 jersey on a fictional 1.6 km Pacific descent. Gravity gets the board rolling. Tap left or right to line up with the orange flags. The board follows the road until you carry too much speed into a bend. Slide before the turn to get below the speed shown, then release. A wipeout ends the run.
+
+| Action | Keyboard | Touch |
+| --- | --- | --- |
+| Steer | A / D or left / right | Hold a turn arrow |
+| Slide to slow down | Space, S or down | Hold Slide |
+| Tuck for speed | W or up | Hold Tuck |
+| Pause or resume | Esc or P | Pause or Resume |
+
+The 17 gates pay one, two, three, four and then five Union Bucks each, plus 100 points per Buck. A miss resets the streak. Fast slides in bends earn style points. Finish for five more Bucks and a time bonus of 20 points per second under two minutes. A perfect run pays 80 Bucks to spend in the Union Ride bike shop. The game saves your best finish score in this browser.
+
 ## Inviting a friend
 
 Choose **Race a friend** in Neon Tether. Create a room, then give one trusted friend the invite link or eight-character code. The host keeps the tab open. The public PeerJS service introduces the two browsers, which exchange gameplay data over WebRTC. Direct connections can expose network addresses to the other player and may fail behind restrictive firewalls. No account is required. This is casual play without server-side adjudication. Both sides need an active tab. Live games keep running while the menu is open.
@@ -80,8 +95,8 @@ npm start
 
 Open [the local arcade](http://127.0.0.1:8746/). GitHub Pages serves the root of main. All play assets use relative paths. No package installation or build is required.
 
-Both games render a second, lower-resolution view of the city beneath the pavement to reflect the street scene. The shaders soften these reflections over rough asphalt and use a simplified skyline for window glass. Union Ride shares one rear camera between the two mirrors.
+Union Ride and Neon Tether render a second, lower-resolution view of the city beneath the pavement to reflect the street scene. The shaders soften these reflections over rough asphalt and use a simplified skyline for window glass. Union Ride shares one rear camera between the two mirrors.
 
-Three.js renders both games. The bike and swinging simulations use steps of at most 1/120 second. The bike loads the bundled map once and builds 128 m tiles near the rider. Web Audio generates speed-sensitive wind, the bell and feedback sounds. The menu chevrons come from the editable Rive project in `strike/`. Run `rive strike` for a live preview or `sh strike/render.sh` with the Rive CLI and FFmpeg to rebuild the sprite sheet.
+Three.js renders all three games. The simulations use steps of at most 1/120 second. Coast Run builds its road, skater, vegetation and ocean locally. Its map and riding physics use the same course coordinates. The bike loads the bundled map once and builds 128 m tiles near the rider. Web Audio generates speed-sensitive wind, the bell and feedback sounds. The menu chevrons come from the editable Rive project in `strike/`. Run `rive strike` for a live preview or `sh strike/render.sh` with the Rive CLI and FFmpeg to rebuild the sprite sheet.
 
 The covers, building textures and tree art are original AI-generated illustrations. Third-party browser libraries and fonts are bundled in `assets/vendor` alongside their licenses. Three.js r170 and PeerJS 1.5.5 use MIT licenses. Barlow and Barlow Condensed use the SIL Open Font License.

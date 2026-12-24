@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Coast Run · Wilson’s Arcade</title>
+  <meta name="theme-color" content="#071331">
+  <meta name="description" content="Longboard down the Pacific coast as Wilson. Carve between flags, slide through the bends and earn Union Bucks.">
+  <link rel="icon" href="./assets/pad.svg">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./games.css">
+  <link rel="stylesheet" href="./coast/coast.css">
+</head>
+<body class="downhill">
+  <main id="game">
+    <canvas id="view" aria-label="Wilson on a downhill longboard course above the Pacific"></canvas>
+    <div id="shade"></div>
+    <div class="tools"></div>
+    <section id="title">
+      <a class="back" href="./">Arcade</a>
+      <div class="intro">
+        <div class="badge">Pacific Coast &nbsp; / &nbsp; 1.6 km</div>
+        <h1>Coast<br><span>Run</span></h1>
+        <button id="start" class="action" disabled>Loading…</button>
+        <p id="record"></p>
+      </div>
+      <button class="help">How to play</button>
+    </section>
+    <section id="hud" hidden aria-label="Race display">
+      <div id="timer"><strong>0.0</strong> s <span></span></div>
+      <canvas id="route" width="320" height="360" aria-label="Upcoming bends and gates"></canvas>
+      <div id="advice"></div>
+      <div id="event" role="status"></div>
+      <div id="speed"><strong>0</strong> mph</div>
+      <div id="score"><strong>0</strong> pts <span></span></div>
+      <div id="keys"><span><kbd>←</kbd><kbd>→</kbd> Steer</span><span><kbd>Space</kbd> Slide</span><span><kbd>↑</kbd> Tuck</span></div>
+      <div id="pads" hidden>
+        <button data-key="ArrowLeft" aria-label="Steer left"></button>
+        <button data-key="ArrowRight" aria-label="Steer right"></button>
+        <button data-key="ArrowUp">Tuck</button>
+        <button data-key="Space">Slide</button>
+      </div>
+    </section>
+  </main>
+  <dialog aria-labelledby="panel-title"></dialog>
+  <script type="module" src="./coast/play.js"></script>
+</body>
+</html>

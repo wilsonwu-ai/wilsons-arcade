@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Wilson’s Arcade · Choose your game</title>
   <meta name="theme-color" content="#060e27">
-  <meta name="description" content="Bike across Manhattan as Wilson, deliver supplies to union crews or swing to job sites in Toronto, New York and Boston.">
+  <meta name="description" content="Play as Wilson. Bike across Manhattan, swing to union job sites or carve down the coast on a longboard.">
   <link rel="icon" href="./assets/pad.svg">
   <link rel="stylesheet" href="./style.css">
 </head>
@@ -24,10 +24,18 @@
       <img src="./assets/racer.webp" alt="" fetchpriority="high">
       <div class="choice"><h2><small>Union jobs &amp; races</small>Spiderverse</h2><span class="play">Play<i class="arrows"></i></span></div>
     </a>
-    <div class="split" aria-hidden="true"></div>
+    <a class="cover coast" href="./coast.html" aria-label="Play Coast Run">
+      <img src="./assets/coast.webp" alt="" fetchpriority="high">
+      <div class="choice"><h2><small>Downhill skate</small>Coast Run</h2><span class="play">Play<i class="arrows"></i></span></div>
+    </a>
     <svg class="bolt" viewBox="0 0 102 127" aria-hidden="true">
-      <path d="M46 6H94L64 44H92L10 121L38 65H9Z" fill="#ffdf10" stroke="#09132f" stroke-linejoin="round" stroke-width="13"/>
-      <path d="M46 6H94L64 44H92L10 121L38 65H9Z" fill="#ffdf10" stroke="white" stroke-linejoin="round" stroke-width="4"/>
+      <g id="flash">
+        <path d="M46 6H94L64 44H92L10 121L38 65H9Z" fill="#ffdf10" stroke="#09132f" stroke-linejoin="round" stroke-width="13"/>
+        <path d="M46 6H94L64 44H92L10 121L38 65H9Z" fill="#ffdf10" stroke="white" stroke-linejoin="round" stroke-width="4"/>
+      </g>
+    </svg>
+    <svg class="bolt" viewBox="0 0 102 127" aria-hidden="true">
+      <use href="#flash"/>
     </svg>
   </main>
   <script type="module">
@@ -43,9 +51,12 @@
       game.onfocus=()=>select(i)
     })
     addEventListener('keydown',e=>{
+      if(e.altKey||e.ctrlKey||e.metaKey)return
       if(e.key.startsWith('Arrow')){
         e.preventDefault()
-        games[+['ArrowRight','ArrowDown'].includes(e.key)].focus()
+        const current=games.indexOf(document.querySelector('.cover:focus')||document.querySelector('.selected'))
+        const step=['ArrowRight','ArrowDown'].includes(e.key)?1:-1
+        games[(current+step+games.length)%games.length].focus()
       }
       if(e.key==='Enter'&&document.activeElement===document.body)document.querySelector('.selected').click()
     })

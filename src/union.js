@@ -1,4 +1,4 @@
-// The two games share one local save. Prices and equipment IDs survive reordering.
+// All three games share one local save. Prices and equipment IDs survive reordering.
 export const kits=[
   {id:'gold',name:'Local 3 Gold',price:0,paint:'#ffca0b'},
   {id:'mint',name:'Liberty Mint',price:10,paint:'#38ffd2'},
@@ -13,7 +13,7 @@ export function wallet(get,save){
       const data=JSON.parse(get(key,null))
       if(data&&Number.isSafeInteger(data.balance)&&data.balance>=0&&Array.isArray(data.owned)&&
         data.owned.includes('gold')&&data.owned.includes(data.kit)&&kits.some(k=>k.id===data.kit))state=data
-    }catch{} // A damaged save should never stop either game from loading.
+    }catch{} // A damaged save should never stop any game from loading.
   }
   refresh()
   function persist(){save(key,JSON.stringify(state))}

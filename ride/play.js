@@ -85,7 +85,7 @@ function shop(){
   clear()
   panel('Bike shop','<p><b>'+bank.balance+' Union Buck'+(bank.balance===1?'':'s')+'</b> · '+earned+' earned this ride</p>'+
     '<p>Ride through gold coins. Every fifth pickup adds 5 extra Bucks. Deliveries pay 10 each.</p>'+
-    '<div id="kits"></div><small>Colors apply to Wilson’s bike and gear. Your Bucks also carry over from Neon Tether races on this browser.</small>'+
+    '<div id="kits"></div><small>Colors apply to Wilson’s bike and gear. Your Bucks also carry over from Neon Tether and Coast Run in this browser.</small>'+
     action('go','Back to ride'),resume,{go:resume})
   for(const {id,name,price,paint} of kits){
     const b=document.createElement('button'),equipped=bank.kit===id,owned=bank.owns(id)
