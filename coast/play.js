@@ -21,6 +21,7 @@ $('#pads').hidden=!touch
 let run=newRun(),mode='loading',draw,prev=0,fall=0
 let best=Number(get('coast.best',0))||0
 const points=n=>Math.round(n).toLocaleString('en-US')
+const count=(n,unit)=>points(n)+' '+unit+(Math.round(n)===1?'':'s')
 function held(code){
   if(keys.has(code))return true
   for(const active of fingers.values())if(active===code)return true
@@ -66,7 +67,7 @@ function begin(){
 function pause(){
   if(mode!=='running')return
   mode='paused';reset();purse.refresh()
-  modal('Run paused','<p>'+run.hits+' gates &nbsp; · &nbsp; '+points(run.score)+' pts &nbsp; · &nbsp; '+purse.balance+' Union Bucks</p>'+
+  modal('Run paused','<p>'+count(run.hits,'gate')+' &nbsp; · &nbsp; '+count(run.score,'pt')+' &nbsp; · &nbsp; '+count(purse.balance,'Union Buck')+'</p>'+
     action('resume','Resume')+action('again','Restart',true)+action('menu','Main menu',true),
     play,{resume:play,again:begin,menu})
 }
@@ -78,8 +79,8 @@ function results(){
   modal(run.finished?(record?'Personal best':'Finish'):'Wipeout',
     (run.crash?'<p>'+run.crash+'</p>':'')+
     '<div class="stats"><span><b>'+points(run.score)+'</b> points</span><span><b>'+run.hits+'/'+gates.length+'</b> gates</span><span><b>'+time+' s</b> time</span></div>'+
-    '<p><em>+'+run.bucks+' Union Bucks</em> &nbsp; · &nbsp; '+purse.balance+' in wallet</p>'+
-    '<small>Top speed '+Math.round(run.peak*MPH)+' mph &nbsp; · &nbsp; '+points(run.slideScore)+' slide points</small>'+
+    '<p><em>+'+count(run.bucks,'Union Buck')+'</em> &nbsp; · &nbsp; '+purse.balance+' in wallet</p>'+
+    '<small>Top speed '+Math.round(run.peak*MPH)+' mph &nbsp; · &nbsp; '+count(run.slideScore,'slide point')+'</small>'+
     action('again','Ride again')+action('menu','Main menu',true),menu,{again:begin,menu})
 }
 for(const pad of pads){
