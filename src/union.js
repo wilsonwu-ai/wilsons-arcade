@@ -1,4 +1,4 @@
-// All three games share one local save. Prices and equipment IDs survive reordering.
+// All four games share one local save. Prices and equipment IDs survive reordering.
 export const kits=[
   {id:'gold',name:'Local 3 Gold',price:0,paint:'#ffca0b'},
   {id:'mint',name:'Liberty Mint',price:10,paint:'#38ffd2'},

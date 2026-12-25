@@ -112,7 +112,7 @@ export function panel(title,body,exit,actions={}){
   modal.querySelector('[autofocus],.action')?.focus({preventScroll:true})
 }
 export const action=(name,label,secondary=false)=>'<button class="action'+(secondary?' alt':'')+'" data-action="'+name+'">'+label+'</button>'
-export function room(start,receive,drop){
+export function room(start,receive,drop,prefix){
   let link=null
   function close(){link?.close();link=null}
   function cancel(){close();closePanel()}
@@ -141,11 +141,11 @@ export function room(start,receive,drop){
       connected(){closePanel();start(!!code)},
       data:receive,
       error(message){
-        close();drop()
+        close();if(drop()===true)return
         panel('Room closed','<p></p>'+action('again','Try again')+action('home','Main menu',true),cancel,{again:lobby,home:cancel})
         modal.querySelector('p').textContent=message
       }
-    })
+    },prefix)
   }
   const id=location.hash.slice(1)
   if(/^[A-HJ-NP-Z2-9]{8}$/.test(id)){

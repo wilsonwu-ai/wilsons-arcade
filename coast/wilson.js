@@ -34,29 +34,29 @@ function loft(rings,n=16,folds=0){
   return g
 }
 
-function jersey(){
+function jersey(kit){
   const c=document.createElement('canvas')
   c.width=1024;c.height=512
   const p=c.getContext('2d')
-  p.fillStyle='#1157dd';p.fillRect(0,0,1024,512)
+  p.fillStyle=kit?'#e50557':'#1157dd';p.fillRect(0,0,1024,512)
   for(const x of [256,768]){
-    p.fillStyle='#092d86';p.fillRect(x-46,0,92,512)
-    p.fillStyle='#ffd12a';p.fillRect(x-28,0,56,512)
+    p.fillStyle=kit?'#990038':'#092d86';p.fillRect(x-46,0,92,512)
+    p.fillStyle=kit?'#ffd3e3':'#ffd12a';p.fillRect(x-28,0,56,512)
     p.fillStyle='#fff9da';p.fillRect(x-5,0,10,512)
   }
-  p.fillStyle='#0b2778';p.fillRect(0,468,1024,44)
-  p.fillStyle='#ffcd20';p.fillRect(0,466,1024,20)
+  p.fillStyle=kit?'#93093a':'#0b2778';p.fillRect(0,468,1024,44)
+  p.fillStyle=kit?'#fff8ef':'#ffcd20';p.fillRect(0,466,1024,20)
   p.fillRect(0,453,1024,5)
   p.textAlign='center'
   p.lineJoin='round'
   function print(text,size,y,width){
     p.font='1000 '+size+'px Arial, sans-serif'
-    p.strokeStyle='#062265';p.lineWidth=size/11;p.strokeText(text,512,y+3,width)
+    p.strokeStyle=kit?'#740335':'#062265';p.lineWidth=size/11;p.strokeText(text,512,y+3,width)
     p.strokeStyle=p.fillStyle='#fffcf4';p.lineWidth=size/33
     p.strokeText(text,512,y,width);p.fillText(text,512,y,width)
   }
-  print('WILSON',72,134,278)
-  print('8',325,405,198)
+  print(kit?'KIT':'WILSON',72,134,278)
+  print(kit?'21':'8',325,405,kit?283:198)
   p.fillStyle='#06194320'
   for(let y=0;y<c.height;y+=6)p.fillRect(0,y,c.width,1)
   const tex=new T.CanvasTexture(c)
@@ -201,7 +201,12 @@ function solve(a,b,first,second,length,px,py,pz){
   align(second,bend,b,length)
 }
 
-export function skater(){
+function smoothSpin(flight){
+  const t=Math.min(1,Math.max(0,(flight-.09)/.78))
+  return t*t*(3-2*t)
+}
+
+export function skater(kit=false){
   const root=new T.Group(),body=new T.Group()
   root.add(body)
   const cloth=new T.MeshStandardMaterial({vertexColors:true,roughness:.84})
@@ -222,7 +227,7 @@ export function skater(){
     [.28,.192,.136,0xfcfcff],[.36,.215,.142,0xffffff,-.003],
     [.468,.239,.141,0xffffff,-.008],[.504,.232,.125,0xffffff,-.014],
     [.537,.191,.106,0xffffff,-.019],[.566,.102,.09,0xffffff,-.025],
-    [.569,0,0,0xffffff,-.025]],jersey(),32)
+    [.569,0,0,0xffffff,-.025]],jersey(kit),32)
   const neck=part([[0,.084,.082,navy],[.03,.085,.086,gold],[.043,.078,.08,gold],
     [.044,.073,.079,skin],[.18,.071,.065,skin]])
   const sides=[]
@@ -250,16 +255,50 @@ export function skater(){
     sides.push({s,shoe:sneaker(body,cloth),hand:glove(body,cloth,s),thigh,shin,sleeve,arm})
   }
 
+  let tail
+  if(kit){
+    // Change the stitched mesh colours once, leaving the same articulated rig.
+    const dyes=[[blue,0xf7005c],[cobalt,0x99023d],[gold,ivory],[0xd99254,0xe90568],
+      ...[0xde370f,0xff5523,0xff5210,0xfe4c15,0xff7020,0xf83c14].map(c=>[c,0x25ebe5])]
+      .map(pair=>pair.map(c=>new T.Color(c)))
+    const tint=new T.Color()
+    root.traverse(mesh=>{
+      if(!mesh.isMesh)return
+      const rgb=mesh.geometry.attributes.color
+      for(let i=0;i<rgb.count;i++){
+        tint.fromBufferAttribute(rgb,i)
+        for(const [a,b] of dyes){
+          const f=tint.b/a.b
+          if(f>.78&&f<1.22&&Math.abs(tint.r-a.r*f)+Math.abs(tint.g-a.g*f)<.004){
+            rgb.setXYZ(i,b.r*f,b.g*f,b.b*f)
+            break
+          }
+        }
+      }
+    })
+    tail=new T.Group()
+    tail.position.set(0,-.018,.114)
+    head.add(tail)
+    const hair=build(tail,cloth)
+    hair.oval(0,0,.042,.048,.046,.03,0xeb1163)
+    for(let i=-2;i<=2;i++){
+      hair.oval(i*.024,-.05,.196,.042,.053,.168,i%2?0x260f28:0x441837,.32,i*.12)
+      hair.oval(i*.031,-.114,.39,.033,.026,.134,0x32102b,.09,i*.08)
+    }
+    hair.finish()
+  }
+
   const project=new T.Matrix4(),deckRotation=new T.Quaternion(),ankle=vec(),hip=vec(),shoulder=vec(),wrist=vec(),center=vec(),headPos=vec()
-  function pose(lean=0,slide=0,tuck=0,time=0,crash=0){
+  function pose(lean=0,slide=0,tuck=0,time=0,crash=0,flight=0,flip=0,cheer=0){
+    const spring=Math.sin(Math.PI*flight)
     const side=lean<0||Object.is(lean,-0)?-1:1, tumble=crash*crash*(3-2*crash)
     const drop=Math.sin(Math.PI*tumble)
     lean*=1-tumble;slide*=1-tumble
     const turn=lean*(1-slide)+side*slide
     const sway=Math.sin(time*3.3)*(1-tumble),load=Math.abs(turn)
     const duck=tuck*(1-slide)*(1-tumble)
-    const h=.823-.144*duck-.074*load-.292*slide+.009*sway
-    const pitch=.538+.531*duck+.124*load-.19*slide
+    const h=.823-.144*duck-.074*load-.292*slide+.009*sway-.12*spring+.15*cheer
+    const pitch=.538+.531*duck+.124*load-.19*slide-.48*cheer
     const roll=-turn*(.465+.468*slide)-.05*side*tumble
     const yaw=(-.305+.137*duck+.12*turn)*(1-tumble)
     center.set(-.047+.205*turn+.179*side*slide,h,.102-.139*duck-.097*slide)
@@ -267,6 +306,14 @@ export function skater(){
     deckRotation.copy(board.quaternion)
     board.rotation.y+=side*crash*3
     board.position.set(-side*tumble*1.44,.007*Math.abs(lean)+.19*drop,-.7*tumble)
+    if(flight){
+      // Spin around the deck surface, not the wheel contact point.
+      const pivot=vec(0,.11,0)
+      board.rotation.z+=2*Math.PI*flip*smoothSpin(flight)
+      board.rotation.x+=.32*Math.sin(flight*2*Math.PI)
+      board.position.y+=.11
+      board.position.sub(pivot.applyQuaternion(board.quaternion))
+    }
     hips.position.copy(center)
     hips.rotation.set(-.2,(-.885+.385*slide)*(1-tumble),roll*.32,'ZXY')
     jerseyMesh.position.copy(center)
@@ -279,9 +326,10 @@ export function skater(){
     head.position.copy(headPos)
     head.position.y+=.019
     head.rotation.set(-.114-.144*duck,-.093-.435*lean,roll*.43,'ZXY')
+    if(tail)tail.rotation.set(-.27+.13*Math.sin(time*13),-.8*lean+.21*Math.sin(time*7),0)
     for(const {s,shoe,hand,thigh,shin,sleeve,arm} of sides){
       ankle.set(-.043,.207,.259*s).applyQuaternion(deckRotation)
-      ankle.y+=.007*Math.abs(lean)
+      ankle.y+=.007*Math.abs(lean)+spring*(.25-s*.035)
       ankle.x+=(s*.069-.008)*tumble
       ankle.z+=(.172-.12*s)*tumble
       shoe.position.copy(ankle)
@@ -308,6 +356,11 @@ export function skater(){
       wrist.x=mix(wrist.x,center.x+s*.128,tumble)
       wrist.y=mix(wrist.y,h+.41+.14*s*side,tumble)
       wrist.z=mix(wrist.z,center.z-.692,tumble)
+      if(spring||cheer){
+        wrist.x=mix(wrist.x,shoulder.x+s*(cheer ? .29 : .54),spring+cheer)
+        wrist.y=mix(wrist.y,shoulder.y+(cheer ? .54 : .12),spring+cheer)
+        wrist.z=mix(wrist.z,shoulder.z+.025,spring+cheer)
+      }
       // Reserve a little elbow flexion at full reach, even in a transition.
       const span=shoulder.distanceTo(wrist)
       if(span>.618)wrist.lerp(shoulder,1-.618/span)

@@ -18,7 +18,7 @@ function surface(scene,material,points,colors,uv,indices,shadow=true){
 function stitch(indices,k,w){
   indices.push(k-w-1,k-w,k,k-w-1,k,k-1)
 }
-function asphalt(){
+export function roadTexture(){
   const c=document.createElement('canvas'),rand=random(65)
   c.width=1024;c.height=2048
   const g=c.getContext('2d')
@@ -59,7 +59,7 @@ function asphalt(){
   return t
 }
 function highway(scene){
-  const map=asphalt()
+  const map=roadTexture()
   const mat=new T.MeshPhongMaterial({map,specular:0x48433b,shininess:17,bumpMap:map,bumpScale:.004})
   const pos=[],uv=[],idx=[]
   for(let i=-40;i<=LENGTH+90;i++){

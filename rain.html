@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Rain Rush · Wilson’s Arcade</title>
+  <meta name="description" content="Race Kit or Wilson down a rain-slick mountain road. Dodge traffic, slide through bends and land kickflips in solo or online races.">
+  <meta name="theme-color" content="#091432">
+  <link rel="icon" href="./assets/pad.svg">
+  <link rel="preload" href="./assets/lake.webp" as="image">
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./games.css">
+  <link rel="stylesheet" href="./rain/rain.css">
+</head>
+<body>
+  <main id="game">
+    <canvas id="view" aria-label="Two skateboarders racing down a mountain pass"></canvas>
+    <div class="tools"></div>
+    <section id="menu">
+      <a class="back" href="./">Arcade</a>
+      <div class="launch">
+        <h1>Rain <span>Rush</span></h1>
+        <div class="options">
+          <button id="course" disabled><span></span></button>
+          <button id="rider" disabled><span></span></button>
+        </div>
+        <button class="action" id="solo" disabled>Loading…</button>
+        <button class="action second" id="online" disabled>Race a friend</button>
+        <div id="record"></div>
+      </div>
+      <button class="help">How to play</button>
+    </section>
+    <section id="hud" hidden aria-label="Race display">
+      <div class="clock"><b id="time"></b><span id="gap"></span></div>
+      <div id="bar"><i></i><span></span></div>
+      <canvas id="map" width="270" height="400" aria-label="Course and rider positions"></canvas>
+      <div id="call" role="status"></div>
+      <div id="pace"><b></b> km/h</div>
+      <div id="style"><span></span><b></b> pts</div>
+      <div class="strip">
+        <span><kbd>←</kbd><kbd>→</kbd> Steer</span>
+        <span><kbd>↑</kbd> Tuck</span>
+        <span><kbd>Space</kbd> Slide</span>
+        <span><kbd>J</kbd> Jump</span>
+      </div>
+      <div id="pads" hidden>
+        <button data-key="ArrowLeft" aria-label="Steer left"></button>
+        <button data-key="ArrowRight" aria-label="Steer right"></button>
+        <button data-key="ArrowUp">Tuck</button>
+        <button data-key="Space">Slide</button>
+        <button data-key="KeyJ">Jump</button>
+      </div>
+    </section>
+    <section id="results" hidden>
+      <div class="finish">
+        <h2></h2>
+        <p id="summary"></p>
+        <div class="stats"></div>
+        <p id="prize"></p>
+        <button class="action" id="again">Race again</button>
+        <button class="action second" id="exit">Main menu</button>
+      </div>
+    </section>
+  </main>
+  <dialog aria-label="Rain Rush"></dialog>
+  <script type="module" src="./rain/play.js"></script>
+</body>
+</html>
